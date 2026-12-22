@@ -814,6 +814,7 @@
   aspect-ratio: 3 / 4;
   background: var(--ts-photo-bg);
   position: relative;
+  overflow: hidden;
 }
 .ts-home-card-img img {
   width: 100%;
@@ -2476,6 +2477,7 @@ a.ts-card-organizer:hover {
   aspect-ratio: 3 / 4;
   background: var(--ts-photo-bg);
   position: relative;
+  overflow: hidden;
   min-height: 340px;
 }
 .ts-modal-img img {
@@ -2940,3 +2942,19 @@ a.ts-card-organizer:hover {
   border: 2px solid var(--ts-violet); background: transparent;
 }
 .ts-priority-dot.on { background: var(--ts-violet); }
+
+/* Photo shown whole (object-fit: contain): a blurred, enlarged copy of itself fills the
+   rest of the 3:4 slot (see EventPhoto). Parents are position: relative + overflow: hidden. */
+img.ts-photo-blur {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(22px) saturate(1.15) brightness(0.8);
+  transform: scale(1.25);
+  pointer-events: none;
+}
+img.ts-photo-main {
+  position: relative;
+}
