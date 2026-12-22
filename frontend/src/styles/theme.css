@@ -28,6 +28,9 @@
   --ts-grey-line: rgba(255, 255, 255, 0.4);
   --ts-grey-on: #ffffff;
   --ts-card: 300px;
+  /* Fill behind post photos that don't fill the 3:4 slot — brand blue of the top bar,
+     with a soft diagonal shade so it doesn't read as a flat block. */
+  --ts-photo-bg: var(--ts-blue) linear-gradient(160deg, rgba(255, 255, 255, 0.08) 0%, rgba(0, 0, 0, 0.22) 100%);
 }
 
 :root[data-ts-theme='dark'] {

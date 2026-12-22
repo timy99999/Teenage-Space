@@ -13,7 +13,7 @@ interface EventPhotoProps {
  *  главная, модалка, новости), поэтому правило кадрирования живёт здесь. */
 export function EventPhoto({ src, alt, priority }: EventPhotoProps) {
   // Слот всегда 3:4. Фото близкого формата обрезаем по слоту, а горизонтальное
-  // или сильно вытянутое показываем целиком — пустоту закрывает серый фон слота.
+  // или сильно вытянутое показываем целиком — пустоту закрывает синий фон слота (--ts-photo-bg).
   // См. photoFit: там же граница, после которой обрезка перестаёт быть безобидной.
   const [fit, setFit] = useState<PhotoFit>('cover');
 
@@ -44,8 +44,8 @@ export function EventPhoto({ src, alt, priority }: EventPhotoProps) {
         placeItems: 'center',
         fontFamily: "'Open Sans', sans-serif",
         fontSize: 12,
-        color: 'var(--ts-fg)',
-        opacity: 0.45
+        color: '#ffffff',
+        opacity: 0.6
       }}
     >
       Фото 3:4

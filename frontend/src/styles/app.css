@@ -812,7 +812,7 @@
 }
 .ts-home-card-img {
   aspect-ratio: 3 / 4;
-  background: var(--ts-ph);
+  background: var(--ts-photo-bg);
   position: relative;
 }
 .ts-home-card-img img {
@@ -1257,7 +1257,7 @@
 }
 .ts-card-img-wrap {
   aspect-ratio: 3 / 4;
-  background: var(--ts-ph);
+  background: var(--ts-photo-bg);
   position: relative;
   overflow: hidden;
 }
@@ -2473,7 +2473,7 @@ a.ts-card-organizer:hover {
 }
 .ts-modal-img {
   aspect-ratio: 3 / 4;
-  background: var(--ts-ph);
+  background: var(--ts-photo-bg);
   position: relative;
   min-height: 340px;
 }
