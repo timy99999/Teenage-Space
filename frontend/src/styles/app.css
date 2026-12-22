@@ -1265,6 +1265,7 @@
   cursor: pointer;
   border: none;
   padding: 0;
+  background: transparent; /* <button> has a grey UA background that hid the slot fill */
   width: 100%;
   height: 100%;
   display: block;
