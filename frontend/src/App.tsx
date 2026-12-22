@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Link, Outlet, Route, Routes, useLocation } from 'react-router-dom';
+import { Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { Sidebar } from './components/Sidebar';
 import { BottomNav } from './components/BottomNav';
 import { BannedGate } from './components/BannedGate';
@@ -29,7 +29,6 @@ import {
 const EducationPage = lazy(() => import('./pages/EducationPage').then((m) => ({ default: m.EducationPage })));
 const ArticlePage = lazy(() => import('./pages/ArticlePage').then((m) => ({ default: m.ArticlePage })));
 const EventPage = lazy(() => import('./pages/EventPage').then((m) => ({ default: m.EventPage })));
-const NewsPage = lazy(() => import('./pages/NewsPage').then((m) => ({ default: m.NewsPage })));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
 const ProfilePage = lazy(() => import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage })));
 const EditAccountPage = lazy(() => import('./pages/EditAccountPage').then((m) => ({ default: m.EditAccountPage })));
@@ -160,8 +159,9 @@ export default function App() {
         <Route path="/auth" element={<AuthShell />} />
         <Route path="/" element={<AppLayout />}>
           <Route index element={<HomeGate />} />
-          <Route path="news" element={<GridPage mode="news" />} />
-          <Route path="news/:id" element={<NewsPage />} />
+          {/* "Новости" временно скрыты: вернуть = раскомментировать маршруты, пункты в Sidebar/BottomNav и sitemap */}
+          <Route path="news" element={<Navigate to="/" replace />} />
+          <Route path="news/:id" element={<Navigate to="/" replace />} />
           <Route path="opportunities" element={<GridPage mode="opps" />} />
           <Route path="opportunities/event/:id" element={<EventPage />} />
           <Route path="opportunities/:category" element={<GridPage mode="opps" />} />

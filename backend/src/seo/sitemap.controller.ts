@@ -39,7 +39,6 @@ export class SitemapController {
       { loc: `${SITE_URL}/` },
       { loc: `${SITE_URL}/opportunities` },
       ...CATEGORY_KEYS.map((k) => ({ loc: `${SITE_URL}/opportunities/${k}` })),
-      { loc: `${SITE_URL}/news` },
       { loc: `${SITE_URL}/education` }
     ];
 

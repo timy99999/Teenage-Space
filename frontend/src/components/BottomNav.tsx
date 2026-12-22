@@ -19,18 +19,6 @@ function BookIcon() {
   );
 }
 
-function NewsIcon() {
-  return (
-    <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="3.5" y="5" width="17" height="14" rx="1.5" />
-      <line x1="7" y1="9" x2="12" y2="9" />
-      <line x1="7" y1="12.5" x2="17" y2="12.5" />
-      <line x1="7" y1="15.5" x2="17" y2="15.5" />
-      <line x1="14.5" y1="9" x2="17" y2="9" />
-    </svg>
-  );
-}
-
 function PublishIcon() {
   return (
     <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -43,7 +31,7 @@ function PublishIcon() {
 const NAV_ITEMS = [
   { key: 'opps', label: 'Возможности', to: '/opportunities', match: (p: string) => p === '/' || p.startsWith('/opportunities'), Icon: SearchIcon },
   { key: 'edu', label: 'Образование', to: '/education', match: (p: string) => p.startsWith('/education') || p.startsWith('/article'), Icon: BookIcon },
-  { key: 'news', label: 'Новости', to: '/news', match: (p: string) => p === '/news', Icon: NewsIcon },
+  // 'Новости' временно скрыты
   { key: 'publish', label: 'Опубликовать', to: '/publish', match: (p: string) => p === '/publish', Icon: PublishIcon }
 ];
 

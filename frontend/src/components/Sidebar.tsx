@@ -14,7 +14,6 @@ export function Sidebar() {
 
   const path = location.pathname;
   const isHome = path === '/';
-  const isNews = path === '/news';
   const isFav = path === '/favorites';
   const isAdminPage = path === '/admin';
   const isAnalyticsPage = path === '/analytics';
@@ -62,10 +61,7 @@ export function Sidebar() {
           {isHome && <span className="ts-nav-dot" />}
           <span>Главное</span>
         </button>
-        <button className="ts-nav-item" onClick={() => navigate('/news')}>
-          {isNews && <span className="ts-nav-dot" />}
-          <span>Новости</span>
-        </button>
+        {/* "Новости" временно скрыты (см. редирект /news в App.tsx) */}
 
         <button
           className="ts-nav-item ts-nav-parent"
