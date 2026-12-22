@@ -20,6 +20,8 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: latest
+          # Resolving "latest" anonymously shares a rate limit with other runners.
+          github-token: ${{ github.token }}
 
       - name: Check required secrets are set
         run: |
