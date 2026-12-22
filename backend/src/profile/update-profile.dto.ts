@@ -1,4 +1,5 @@
-import { IsBoolean, IsIn, IsOptional, IsString, Matches } from 'class-validator';
+import { ArrayUnique, IsArray, IsBoolean, IsIn, IsOptional, IsString, Matches } from 'class-validator';
+import { INTEREST_KEYS } from '../common/interests';
 import { IsLooseUrl } from '../common/url';
 
 export class UpdateProfileDto {
@@ -28,6 +29,12 @@ export class UpdateProfileDto {
 
   @IsOptional()
   notifOptIn?: boolean;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayUnique()
+  @IsIn(INTEREST_KEYS, { each: true, message: 'Неизвестный интерес' })
+  interests?: string[];
 
   @IsOptional()
   @IsBoolean()

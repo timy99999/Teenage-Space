@@ -76,7 +76,31 @@ export class TelegramLinkService {
     };
   }
 
+  /** Recommendations queued for this account's chat but not sent yet. Plan reminders
+   *  stay: the person asked for those explicitly. */
+  async dropPendingRecommendations(userId: string) {
+    const { data, error } = await this.supabase.client
+      .from('telegram_links')
+      .select('telegram_id')
+      .eq('user_id', userId)
+      .maybeSingle();
+    if (error) throw error;
+    if (data) await this.deletePendingRecommendations(data.telegram_id as number);
+  }
+
+  private async deletePendingRecommendations(telegramId: number) {
+    const { error } = await this.supabase.client
+      .from('bot_reminders')
+      .delete()
+      .eq('chat_id', telegramId)
+      .eq('kind', 'recommendation')
+      .is('sent_at', null);
+    if (error) throw error;
+  }
+
   async unlinkByUser(userId: string) {
+    // First, while the link still resolves the account to a chat.
+    await this.dropPendingRecommendations(userId);
     const { error } = await this.supabase.client.from('telegram_links').delete().eq('user_id', userId);
     if (error) throw error;
   }
@@ -84,6 +108,7 @@ export class TelegramLinkService {
   async unlinkByTelegramId(telegramId: number) {
     const { error } = await this.supabase.client.from('telegram_links').delete().eq('telegram_id', telegramId);
     if (error) throw error;
+    await this.deletePendingRecommendations(telegramId);
     await this.purgeBotData(telegramId);
   }
 

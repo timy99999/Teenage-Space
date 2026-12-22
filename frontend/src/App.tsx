@@ -32,6 +32,7 @@ const EventPage = lazy(() => import('./pages/EventPage').then((m) => ({ default:
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
 const ProfilePage = lazy(() => import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage })));
 const EditAccountPage = lazy(() => import('./pages/EditAccountPage').then((m) => ({ default: m.EditAccountPage })));
+const InterestsPage = lazy(() => import('./pages/InterestsPage').then((m) => ({ default: m.InterestsPage })));
 const SettingsPage = lazy(() => import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })));
 const PublishPage = lazy(() => import('./pages/PublishPage').then((m) => ({ default: m.PublishPage })));
 const AuthPage = lazy(() => import('./pages/AuthPage').then((m) => ({ default: m.AuthPage })));
@@ -173,6 +174,7 @@ export default function App() {
           <Route path="article/:id" element={<ArticlePage />} />
           <Route path="profile" element={<ProfilePage />} />
           <Route path="profile/edit" element={<EditAccountPage />} />
+          <Route path="profile/interests" element={<InterestsPage />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="publish" element={<PublishPage />} />
           <Route path="admin" element={<AdminPage />} />

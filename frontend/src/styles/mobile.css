@@ -408,11 +408,13 @@
     flex-basis: 100%;
     max-width: none;
   }
+  /* A row of its own: two labels plus "Сбросить всё" don't fit side by side. */
   .ts-sort-seg {
-    flex: 1;
+    flex: 1 0 100%;
   }
   .ts-sort-seg-btn {
     flex: 1;
+    white-space: nowrap;
   }
 
   .ts-card-grid {

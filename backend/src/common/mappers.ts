@@ -1,3 +1,4 @@
+import { cleanInterests } from './interests';
 import { normalizeKgPhone, whatsappLink } from './phone';
 
 export interface ExtraLinkRow {
@@ -149,6 +150,7 @@ export interface ProfileRow {
   avatar_url: string | null;
   theme: 'light' | 'dark';
   notif_opt_in: boolean;
+  interests: string[] | null;
   name_changed_at: string | null;
   username_changed_at: string | null;
   policy_accepted_at: string | null;
@@ -172,6 +174,7 @@ export function mapProfile(row: ProfileRow) {
     avatarUrl: row.avatar_url,
     theme: row.theme,
     notifOptIn: row.notif_opt_in,
+    interests: cleanInterests(row.interests),
     nameChangedAt: row.name_changed_at,
     usernameChangedAt: row.username_changed_at,
     policyAcceptedAt: row.policy_accepted_at,

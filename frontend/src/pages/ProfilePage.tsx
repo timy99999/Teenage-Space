@@ -5,6 +5,7 @@ import { useUI } from '../contexts/UIContext';
 import { useSubmissions } from '../hooks/useSubmissions';
 import { api } from '../lib/api';
 import { trackFeature } from '../lib/tracking';
+import { interestLabel } from '../data/constants';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Loader } from '../components/Loader';
 import type { Profile } from '../types';
@@ -153,6 +154,35 @@ export function ProfilePage() {
           </div>
         </div>
       </section>
+
+      {profile && (
+        <section className="ts-account-section" id="interests">
+          <div className="ts-interests-head">
+            <h2 className="ts-account-section-title">Интересы</h2>
+            {profile.interests.length > 0 && (
+              <button className="ts-interests-edit" onClick={() => navigate('/profile/interests')}>
+                Изменить
+              </button>
+            )}
+          </div>
+          {profile.interests.length > 0 ? (
+            <div className="ts-interest-list">
+              {profile.interests.map((key) => (
+                <span key={key} className="ts-interest active static">
+                  {interestLabel(key)}
+                </span>
+              ))}
+            </div>
+          ) : (
+            <>
+              <p className="ts-interests-hint">Расскажите, что вам интересно, — подберём подходящие возможности</p>
+              <button className="ts-btn-outline" onClick={() => navigate('/profile/interests')}>
+                Настроить интересы
+              </button>
+            </>
+          )}
+        </section>
+      )}
 
       <section className="ts-account-section" id="settings-section">
         <h2 className="ts-account-section-title">Настройки</h2>

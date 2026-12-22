@@ -48,7 +48,10 @@ async def create_plan(
         # stay as history; only the pending ones belong to the plan being replaced.
         await cur.execute("delete from bot_plans where chat_id = %s", (chat_id,))
         await cur.execute(
-            "delete from bot_reminders where chat_id = %s and sent_at is null", (chat_id,)
+            # Recommendations share this queue but belong to the person, not the plan.
+            "delete from bot_reminders where chat_id = %s and sent_at is null"
+            " and kind <> 'recommendation'",
+            (chat_id,),
         )
 
         await cur.execute(

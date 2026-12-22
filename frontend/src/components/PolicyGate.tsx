@@ -1,10 +1,12 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useAuth } from '../contexts/AuthContext';
 import type { Profile } from '../types';
 
 export function PolicyGate() {
   const { session, profile, loading, refreshProfile, signOut } = useAuth();
+  const navigate = useNavigate();
   const [checked, setChecked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -18,6 +20,8 @@ export function PolicyGate() {
     try {
       await api.patch<Profile>('/profile', { policyAccepted: true });
       await refreshProfile();
+      // A Google sign-up skips AuthPage's steps, so this is its "last step".
+      if (!profile?.interests.length) navigate('/profile/interests?welcome=1');
     } catch {
       setError('Не удалось сохранить согласие, попробуйте ещё раз');
     } finally {

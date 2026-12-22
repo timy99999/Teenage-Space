@@ -17,6 +17,9 @@ export interface EventFilters {
   /** Free-text search — catalog only. */
   q?: string;
   sort?: 'new' | 'deadline';
+  /** Only what suits the signed-in user (GET /recommendations). `for` identifies the
+   *  profile state the list depends on, so changing interests refetches it. */
+  recommended?: { for: string } | null;
 }
 
 function buildQuery(filters: EventFilters): string {
@@ -41,11 +44,13 @@ export function useEvents(filters: EventFilters) {
   // Search results are volatile and query-specific — keep them out of the persistent
   // (localStorage) cache so it doesn't fill up with one-off queries. Plain catalog
   // views still get the stale-while-error persistence.
-  const isSearch = !!filters.q?.trim();
+  // A personal list stays out of it too: it must not outlive the account on a shared device.
+  const recommendedFor = filters.recommended?.for ?? null;
+  const uncached = !!filters.q?.trim() || recommendedFor !== null;
   const [events, setEvents] = useState<EventItem[]>(() =>
-    isSearch ? [] : getCached<EventItem[]>(`events?${key}`) ?? []
+    uncached ? [] : getCached<EventItem[]>(`events?${key}`) ?? []
   );
-  const [loading, setLoading] = useState(() => isSearch || !getCached<EventItem[]>(`events?${key}`));
+  const [loading, setLoading] = useState(() => uncached || !getCached<EventItem[]>(`events?${key}`));
   // True only once the retries below are exhausted with no cached fallback to show
   // instead — i.e. the grid really is empty because loading failed, not because
   // there's nothing to show. Lets the UI say so instead of pretending "ничего нет".
@@ -55,7 +60,7 @@ export function useEvents(filters: EventFilters) {
   useEffect(() => {
     let cancelled = false;
     const cacheKey = `events?${key}`;
-    const cached = isSearch ? null : getCached<EventItem[]>(cacheKey);
+    const cached = uncached ? null : getCached<EventItem[]>(cacheKey);
     setError(false);
     if (cached) {
       setEvents(cached);
@@ -64,9 +69,9 @@ export function useEvents(filters: EventFilters) {
       setLoading(true);
       // In search mode, drop the previous query's results immediately so the grid
       // never flashes a stale/unfiltered list while the new request is in flight.
-      if (isSearch) setEvents([]);
+      if (uncached) setEvents([]);
     }
-    const fetcher = () => api.get<EventItem[]>(`/events?${key}`);
+    const fetcher = () => api.get<EventItem[]>(`${recommendedFor !== null ? '/recommendations' : '/events'}?${key}`);
     // A first-time guest has no cached copy to fall back to (getOrFetch's
     // stale-while-error only helps once something has been fetched before), so a
     // single transient blip — a cold Railway container, a dropped request — would
@@ -74,7 +79,7 @@ export function useEvents(filters: EventFilters) {
     // a manual reload. A couple of quick retries covers that without masking a real
     // outage (which still ends up empty after these run out).
     function withRetries(retriesLeft: number): Promise<EventItem[]> {
-      const attempt = isSearch ? fetcher() : getOrFetch<EventItem[]>(cacheKey, fetcher, TTL_MS);
+      const attempt = uncached ? fetcher() : getOrFetch<EventItem[]>(cacheKey, fetcher, TTL_MS);
       if (retriesLeft <= 0) return attempt;
       return attempt.catch(
         () => new Promise<EventItem[]>((resolve, reject) => {
@@ -102,7 +107,7 @@ export function useEvents(filters: EventFilters) {
     return () => {
       cancelled = true;
     };
-  }, [key, isSearch, retryTick]);
+  }, [key, uncached, recommendedFor, retryTick]);
 
   return { events, loading, error, retry: () => setRetryTick((n) => n + 1) };
 }

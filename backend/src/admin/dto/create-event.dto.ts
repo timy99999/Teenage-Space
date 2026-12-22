@@ -2,6 +2,7 @@ import { Type } from 'class-transformer';
 import { IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, Max, Min, ValidateNested } from 'class-validator';
 import { IsLooseUrl } from '../../common/url';
 import { ExtraLinkDto } from '../../common/extra-link.dto';
+import { KnownThemes } from '../../common/interests';
 
 export class CreateEventDto {
   @IsLooseUrl()
@@ -19,6 +20,7 @@ export class CreateEventDto {
   categories?: string[];
 
   @IsOptional()
+  @KnownThemes()
   @IsArray()
   themes?: string[];
 

@@ -2958,3 +2958,101 @@ img.ts-photo-blur {
 img.ts-photo-main {
   position: relative;
 }
+
+/* ---- interests ---- */
+.ts-interest-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.ts-interest {
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--ts-chip-border);
+  background: var(--ts-chip-bg);
+  color: var(--ts-fg);
+  font-family: 'Open Sans', sans-serif;
+  font-size: 15px;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.16s, color 0.16s, border-color 0.16s;
+}
+.ts-interest:hover {
+  border-color: var(--ts-blue);
+}
+.ts-interest.active {
+  border-color: var(--ts-blue);
+  background: var(--ts-blue);
+  /* white on the light theme's deep blue, dark on the dark theme's pale one */
+  color: var(--ts-chip-active-fg);
+}
+.ts-interest.static {
+  cursor: default;
+}
+.ts-interest:focus-visible {
+  outline: 2px solid var(--ts-violet);
+  outline-offset: 2px;
+}
+.ts-interest-notify {
+  margin-top: 22px;
+}
+.ts-interest-notify .ts-switch {
+  flex-shrink: 0;
+}
+.ts-interest-notify-hint {
+  display: block;
+  margin-top: 3px;
+  font-size: 13px;
+  color: var(--ts-muted);
+}
+.ts-interests-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+.ts-interests-edit {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--ts-violet);
+  font-family: 'Open Sans', sans-serif;
+  font-size: 15px;
+  cursor: pointer;
+}
+.ts-interests-hint {
+  margin: 0 0 20px;
+  font-family: 'Open Sans', sans-serif;
+  font-size: 15px;
+  color: var(--ts-muted);
+}
+.ts-interests-back {
+  width: 46px;
+  height: 46px;
+  margin-bottom: 18px;
+  border-radius: 50%;
+  border: 1px solid var(--ts-line);
+  background: var(--ts-surface);
+  color: var(--ts-fg);
+  font-size: 20px;
+  cursor: pointer;
+}
+.ts-interests-back:hover {
+  border-color: var(--ts-violet);
+  color: var(--ts-violet);
+}
+.ts-interests-actions {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-top: 24px;
+}
+.ts-interests-actions .ts-auth-switch {
+  width: auto;
+  margin: 0;
+}
+.ts-auth-box.wide {
+  max-width: 620px;
+}

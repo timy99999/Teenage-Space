@@ -1,5 +1,5 @@
 import type { EventItem } from '../types';
-import { CATS, THEMES, fmtDate, fmtEventWhen } from '../data/constants';
+import { CATS, fmtDate, fmtEventWhen, interestLabel } from '../data/constants';
 import { EventPhoto } from './EventPhoto';
 import { ShareButton } from './ShareButton';
 import { PublishInfo } from './PublishInfo';
@@ -27,7 +27,7 @@ interface EventDetailsProps {
  *  (EventModal) and the standalone permalink page (EventPage), so the two never
  *  drift out of sync. */
 export function EventDetails({ event, fav, onToggleFav, loggedIn }: EventDetailsProps) {
-  const themeLabel = event.themes.map((t) => THEMES.find((x) => x.key === t)?.label ?? t).join(', ');
+  const themeLabel = event.themes.map(interestLabel).join(', ');
   const priceLabel = event.price === 'free' ? 'Бесплатно' : event.cost ?? '';
   const fields = [
     ...(themeLabel ? [{ l: 'Тема', v: themeLabel }] : []),

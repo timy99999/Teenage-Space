@@ -10,7 +10,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useUI } from '../contexts/UIContext';
 import { api } from '../lib/api';
 import { CATEGORY_SEO, categoryJsonLd } from '../data/categorySeo';
-import { CATS, NAV_CATS, THEMES, TITLES, plural } from '../data/constants';
+import { CATS, NAV_CATS, THEME_FILTERS, TITLES, plural, themesForFilters } from '../data/constants';
 import { EventCard } from '../components/EventCard';
 import { NewsCard } from '../components/NewsCard';
 import { Chip } from '../components/Chip';
@@ -54,10 +54,10 @@ const CONFIRM_COPY: Record<ConfirmKind, { title: string; message: (title: string
 
 export type GridMode = 'opps' | 'fav' | 'vote' | 'news';
 
-const THEME_KEYS = THEMES.map((t) => t.key);
+const THEME_KEYS = THEME_FILTERS.map((t) => t.key);
 const CAT_KEYS = NAV_CATS.map((c) => c.key);
 // Filter params that live in the URL (and, for the catalog, in localStorage).
-const URL_FILTER_KEYS = ['themes', 'cats', 'price', 'level', 'age', 'q', 'sort'] as const;
+const URL_FILTER_KEYS = ['themes', 'cats', 'price', 'level', 'age', 'q', 'sort', 'rec'] as const;
 // Subset persisted to localStorage — search text and sort are intentionally NOT
 // remembered across fresh visits, only the actual filters.
 const REMEMBERED_KEYS = ['themes', 'cats', 'price', 'level', 'age'] as const;
@@ -83,7 +83,7 @@ export function GridPage({ mode, seo }: { mode: GridMode; seo?: GridSeoOverride 
   const [editedEvents, setEditedEvents] = useState<Record<string, EventItem>>({});
   const [confirmTarget, setConfirmTarget] = useState<{ event: EventItem; kind: ConfirmKind } | null>(null);
   const [editTarget, setEditTarget] = useState<EventItem | null>(null);
-  const { isSuperAdmin, hasPerm } = useAuth();
+  const { session, profile, loading: authLoading, isSuperAdmin, hasPerm } = useAuth();
   const canEditCards = hasPerm('card_edit');
   const { flash } = useUI();
   const cardViewCounts = useCardViewCounts();
@@ -110,6 +110,18 @@ export function GridPage({ mode, seo }: { mode: GridMode; seo?: GridSeoOverride 
   // ignored silently, not shown as an active-but-ineffective filter.
   const ageApplied = /^\d{1,3}(-\d{1,3})?$/.test(ageRaw) ? ageRaw : '';
   const sort: 'new' | 'deadline' = params.get('sort') === 'deadline' ? 'deadline' : 'new';
+  // «Рекомендованные»: a personal narrowing on top of every other filter.
+  const recommended = isOpps && params.get('rec') === '1';
+  // Why there is nothing to recommend yet, if so — each needs its own way out.
+  const recBlocked: 'login' | 'interests' | null =
+    !recommended || authLoading
+      ? null
+      : !session
+        ? 'login'
+        : profile && !profile.interests.length
+          ? 'interests'
+          : null;
+  const recReady = recommended && !!profile?.interests.length;
   const qApplied = isOpps ? (params.get('q') ?? '').trim() : '';
 
   // Local, uncommitted input state (mirrors the URL, resynced on back/forward).
@@ -255,19 +267,23 @@ export function GridPage({ mode, seo }: { mode: GridMode; seo?: GridSeoOverride 
 
   // Стажировки видны под своей вкладкой (/opportunities/internship), но не должны
   // попадать в общую сетку "Все" — заказчик хочет их отдельно от общего каталога.
-  const { events: fetchedEvents, loading, error: loadError, retry: retryEvents } = useEvents({
+  const { events: fetchedEvents, loading: eventsLoading, error: loadError, retry: retryEvents } = useEvents({
     scope,
     category: isOpps ? category : undefined,
     excludeCategory: isOpps && !category ? 'internship' : undefined,
     categories: isVote ? fCats : undefined,
-    themes: fThemes,
+    themes: themesForFilters(fThemes),
     price: fPrice,
     level: fLevel,
     age: ageApplied,
     q: isOpps ? qApplied : undefined,
-    sort: isOpps ? sort : undefined
+    sort: isOpps ? sort : undefined,
+    recommended: recReady ? { for: `${profile!.id}:${profile!.birthDate}:${profile!.interests.join()}` } : null
   });
-  const events = fetchedEvents.filter((e) => !removedIds.has(e.id)).map((e) => editedEvents[e.id] ?? e);
+  // Until the profile is in, the hook is still holding the general catalogue — never
+  // present that as a recommendation.
+  const events = (recommended && !recReady ? [] : fetchedEvents).filter((e) => !removedIds.has(e.id)).map((e) => editedEvents[e.id] ?? e);
+  const loading = recommended && !recReady ? !recBlocked : eventsLoading;
   const { news } = useNews();
   const { favorites, toggle } = useFavorites();
   const { ratings, rate } = useRatings();
@@ -318,12 +334,13 @@ export function GridPage({ mode, seo }: { mode: GridMode; seo?: GridSeoOverride 
   // which queries come back with nothing.
   const trackedQuery = useRef<string | null>(null);
   useEffect(() => {
-    if (!isOpps || loading) return;
+    // An empty result inside «Рекомендованные» says nothing about the catalogue.
+    if (!isOpps || loading || recommended) return;
     const q = qApplied.slice(0, 120);
     if (q.length < 3 || trackedQuery.current === q) return;
     trackedQuery.current = q;
     trackFeature(count === 0 ? 'search_zero_result' : 'search_query', q);
-  }, [isOpps, loading, qApplied, count]);
+  }, [isOpps, loading, recommended, qApplied, count]);
 
   const subLabel = isOpps && category ? CATS.find((c) => c.key === category)?.label ?? '' : '';
   const pageTitle = isOpps ? TITLES.opps : TITLES[mode];
@@ -332,7 +349,7 @@ export function GridPage({ mode, seo }: { mode: GridMode; seo?: GridSeoOverride 
   const activeFilterCount =
     fThemes.length + fCats.length + (fPrice ? 1 : 0) + (fLevel ? 1 : 0) + (ageApplied ? 1 : 0) + (qApplied ? 1 : 0);
   const nonSearchFilterCount = activeFilterCount - (qApplied ? 1 : 0);
-  const anyActive = activeFilterCount > 0 || sort !== 'new';
+  const anyActive = activeFilterCount > 0 || sort !== 'new' || recommended;
 
   const resetAll = () => {
     trackFeature('filter_reset', 'all');
@@ -376,7 +393,7 @@ export function GridPage({ mode, seo }: { mode: GridMode; seo?: GridSeoOverride 
             <div className="ts-filter-group">
               <div className="ts-filter-label">Тема</div>
               <div className="ts-filter-chips grid-2">
-                {THEMES.map((t) => (
+                {THEME_FILTERS.map((t) => (
                   <Chip key={t.key} label={t.label} small onGrey active={fThemes.includes(t.key)} onClick={() => toggleTheme(t.key)} />
                 ))}
               </div>
@@ -491,13 +508,23 @@ export function GridPage({ mode, seo }: { mode: GridMode; seo?: GridSeoOverride 
               </button>
             )}
           </div>
-          <div className="ts-sort-seg" role="group" aria-label="Сортировка">
+          <div className="ts-sort-seg" role="group" aria-label="Сортировка и подбор">
             <button
               className={`ts-sort-seg-btn${sort === 'deadline' ? ' active' : ''}`}
               aria-pressed={sort === 'deadline'}
               onClick={() => setSingle('sort', sort === 'deadline' ? null : 'deadline')}
             >
               Скоро дедлайн
+            </button>
+            <button
+              className={`ts-sort-seg-btn${recommended ? ' active' : ''}`}
+              aria-pressed={recommended}
+              onClick={() => {
+                if (!recommended) trackFeature('recommended_open');
+                setSingle('rec', recommended ? null : '1');
+              }}
+            >
+              Рекомендованные
             </button>
           </div>
           {anyActive && (
@@ -517,7 +544,7 @@ export function GridPage({ mode, seo }: { mode: GridMode; seo?: GridSeoOverride 
             <div className="ts-mobile-filter-group">
               <div className="ts-mobile-filter-group-label">Тема</div>
               <div className="ts-mobile-filter-chips">
-                {THEMES.map((t) => (
+                {THEME_FILTERS.map((t) => (
                   <Chip key={t.key} label={t.label} active={fThemes.includes(t.key)} onClick={() => toggleTheme(t.key)} />
                 ))}
               </div>
@@ -591,7 +618,22 @@ export function GridPage({ mode, seo }: { mode: GridMode; seo?: GridSeoOverride 
       {!showInitialLoader && isEmpty && (
         <div className="ts-empty">
           <div>
-            {!isNews && loadError ? (
+            {recBlocked ? (
+              <>
+                <div className="ts-empty-title">
+                  {recBlocked === 'login' ? 'Войдите, чтобы увидеть рекомендации' : 'Расскажите, что вам интересно'}
+                </div>
+                <div className="ts-empty-hint">Подберём возможности по вашим интересам и возрасту</div>
+                <div className="ts-empty-actions">
+                  <button
+                    className="ts-btn-outline small"
+                    onClick={() => navigate(recBlocked === 'login' ? '/auth' : '/profile/interests')}
+                  >
+                    {recBlocked === 'login' ? 'Войти' : 'Настроить интересы'}
+                  </button>
+                </div>
+              </>
+            ) : !isNews && loadError ? (
               <>
                 <div className="ts-empty-title">Не удалось загрузить мероприятия</div>
                 <div className="ts-empty-hint">Проверьте соединение с интернетом и попробуйте ещё раз</div>
@@ -618,6 +660,16 @@ export function GridPage({ mode, seo }: { mode: GridMode; seo?: GridSeoOverride 
                       Сбросить фильтры
                     </button>
                   )}
+                </div>
+              </>
+            ) : recommended && activeFilterCount === 0 ? (
+              <>
+                <div className="ts-empty-title">Пока нет подходящих возможностей</div>
+                <div className="ts-empty-hint">Загляните позже или добавьте другие интересы</div>
+                <div className="ts-empty-actions">
+                  <button className="ts-btn-outline small" onClick={() => navigate('/profile/interests')}>
+                    Изменить интересы
+                  </button>
                 </div>
               </>
             ) : anyActive ? (

@@ -7,16 +7,24 @@ drop everything anyone had planned.
 
 from __future__ import annotations
 
+import html
 import logging
 from typing import Any
 
 from aiogram import Bot
 from aiogram.exceptions import TelegramForbiddenError
 
-from .formatting import site_url
+from .catalog import catalog, is_open, parse_date
+from .config import get_settings
+from .formatting import event_keyboard, site_url
 from .plans import due_reminders, mark_failed, mark_sent
+from .vocab import MONTHS_GENITIVE, THEMES
 
 logger = logging.getLogger(__name__)
+
+RECOMMENDATION = "recommendation"
+# event_keyboard gives each event a button row; past five the message is a wall.
+MAX_RECOMMENDED = 5
 
 
 def _render(kind: str, payload: dict[str, Any]) -> str:
@@ -49,9 +57,82 @@ def _keyboard_url(payload: dict[str, Any]) -> str | None:
     return site_url(event_id) if event_id else None
 
 
+def _day(value: str | None) -> str | None:
+    day = parse_date(value)
+    return f"{day.day} {MONTHS_GENITIVE[day.month - 1]}" if day else None
+
+
+def render_recommendations(items: list[tuple[dict[str, Any], list[str]]]) -> str:
+    """One message for (event, matched interest keys) pairs."""
+    head = "Новая возможность для тебя:" if len(items) == 1 else "Новые возможности для тебя:"
+    blocks = []
+    for event, matched in items:
+        # Titles are typed by people; a stray "<" would make Telegram reject the message.
+        lines = [f"<b>{html.escape((event.get('title') or '').strip())}</b>"]
+        if deadline := _day(event.get("deadlineDate")):
+            lines.append(f"Регистрация до {deadline}")
+        elif starts := _day(event.get("eventDate")):
+            lines.append(f"Когда: {starts}")
+        if reasons := [THEMES[key] for key in matched if key in THEMES]:
+            lines.append(f"Твои интересы: {html.escape(', '.join(reasons))}")
+        lines.append(f'<a href="{html.escape(site_url(event["id"]))}">Подробнее</a>')
+        blocks.append("\n".join(lines))
+    profile = f"{get_settings().site_url.rstrip('/')}/profile"
+    footer = f'Изменить интересы или отключить уведомления можно в <a href="{profile}">профиле</a>.'
+    return "\n\n".join([head, *blocks, footer])
+
+
+async def _send_recommendations(bot: Bot, chat_id: int, rows: list[dict[str, Any]]) -> int:
+    """Everything due for one chat as a single message, so a batch of new events is
+    one notification rather than five."""
+    batch, items = [], []
+    for row in rows[:MAX_RECOMMENDED]:
+        payload = row.get("payload") or {}
+        try:
+            event = await catalog().get(payload.get("event_id") or "")
+        except Exception:
+            # Catalogue unreachable: leave the row queued for the next poll.
+            logger.warning("Catalogue unavailable; postponing recommendation %s", row["id"])
+            continue
+        if event is None or not is_open(event):
+            # Archived, deleted or expired while it waited (possibly overnight).
+            await mark_sent(str(row["id"]))
+            continue
+        batch.append(str(row["id"]))
+        items.append((event, payload.get("matched") or []))
+    if not items:
+        return 0
+
+    try:
+        await bot.send_message(
+            chat_id,
+            render_recommendations(items),
+            parse_mode="HTML",
+            disable_web_page_preview=True,
+            reply_markup=event_keyboard([event for event, _ in items], linked=True),
+        )
+    except TelegramForbiddenError:
+        logger.info("Chat %s is unreachable; dropping recommendations", chat_id)
+        sent = 0
+    except Exception as error:
+        logger.warning("Recommendations for chat %s failed: %s", chat_id, error)
+        for row_id in batch:
+            await mark_failed(row_id, str(error))
+        return 0
+    else:
+        sent = 1
+    for row_id in batch:
+        await mark_sent(row_id)
+    return sent
+
+
 async def dispatch(bot: Bot) -> int:
     sent = 0
+    recommendations: dict[int, list[dict[str, Any]]] = {}
     for row in await due_reminders():
+        if row["kind"] == RECOMMENDATION:
+            recommendations.setdefault(row["chat_id"], []).append(row)
+            continue
         payload = row.get("payload") or {}
         text = _render(row["kind"], payload)
         url = _keyboard_url(payload)
@@ -69,4 +150,6 @@ async def dispatch(bot: Bot) -> int:
         else:
             await mark_sent(str(row["id"]))
             sent += 1
+    for chat_id, rows in recommendations.items():
+        sent += await _send_recommendations(bot, chat_id, rows)
     return sent

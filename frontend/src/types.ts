@@ -125,6 +125,7 @@ export interface Profile {
   avatarUrl: string | null;
   theme: 'light' | 'dark';
   notifOptIn: boolean;
+  interests: string[];
   nameChangedAt: string | null;
   usernameChangedAt: string | null;
   policyAcceptedAt: string | null;

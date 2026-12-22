@@ -72,7 +72,10 @@ async def search_events(
         query: свободное описание того, что ищет пользователь, его словами.
         category: одна из категорий каталога (volunteering, social, eduevent, contest,
             hackathon, olympiad, summer, internship, other). Не указывай, если пользователь не сузил тему.
-        themes: темы каталога (sport, it, eco, media, mun, other).
+        themes: темы каталога (volunteering, eco, business, it, ai, media, design, science, mun,
+            speaking, exchange, summer, projects, innovation, social_startups, cybersecurity,
+            essay). Можно несколько близких сразу: для «IT» — it, ai, cybersecurity. Тема
+            проставлена не у всех мероприятий, поэтому указывай её, только если она явно названа.
         age: возраст участника в годах.
         price: 'free' или 'paid'.
         level: 'local' или 'intl'.

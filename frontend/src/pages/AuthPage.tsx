@@ -7,6 +7,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useUI } from '../contexts/UIContext';
 import { trackFeature } from '../lib/tracking';
 import { DateField } from '../components/DateField';
+import { InterestPicker } from '../components/InterestPicker';
 import type { Profile } from '../types';
 
 /** Supabase Auth errors are English; map the ones users actually hit to Russian. */
@@ -21,7 +22,7 @@ function authErrorText(e: unknown, fallback: string): string {
   return fallback;
 }
 
-type View = 'start' | 'login' | 'reg1' | 'reg2' | 'reg3' | 'forgot1' | 'forgot2' | 'forgot3';
+type View = 'start' | 'login' | 'reg1' | 'reg2' | 'reg3' | 'interests' | 'forgot1' | 'forgot2' | 'forgot3';
 
 export function AuthPage() {
   const navigate = useNavigate();
@@ -47,6 +48,9 @@ export function AuthPage() {
   const [pw, setPw] = useState('');
   const [pw2, setPw2] = useState('');
   const [policyAccepted, setPolicyAccepted] = useState(false);
+
+  const [interests, setInterests] = useState<string[]>([]);
+  const [notify, setNotify] = useState(false);
 
   useEffect(() => () => window.clearInterval(resendTimer.current), []);
 
@@ -168,12 +172,36 @@ export function AuthPage() {
       await api.patch<Profile>('/profile', { username, name, lastName, birthDate: birth, policyAccepted: true });
       trackFeature('auth_reg_success');
       flash('Аккаунт создан');
-      await finishSignIn();
+      setView('interests');
     } catch (e) {
       setError(authErrorText(e, e instanceof Error ? e.message : 'Не удалось создать аккаунт'));
     } finally {
       setBusy(false);
     }
+  }
+
+  async function onSaveInterests() {
+    if (!interests.length) {
+      setError('Выберите хотя бы один интерес или пропустите этот шаг');
+      return;
+    }
+    setError('');
+    setBusy(true);
+    try {
+      await api.patch<Profile>('/profile', { interests, notifOptIn: notify });
+      trackFeature('interests_save', String(interests.length));
+      await finishSignIn();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Не удалось сохранить интересы');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // The account already exists at this point — skipping only leaves interests empty.
+  async function onSkipInterests() {
+    trackFeature('interests_skip');
+    await finishSignIn();
   }
 
   async function onGoogle() {
@@ -266,9 +294,16 @@ export function AuthPage() {
   > = {
     start: { title: 'Teenage Space', hint: 'Войдите, чтобы сохранять мероприятия и голосовать', primary: '', google: false, switchLabel: '' },
     login: { title: 'Вход', hint: 'Войдите, чтобы сохранять мероприятия и голосовать', primary: 'Войти', google: true, switchLabel: 'Создать аккаунт' },
-    reg1: { title: 'Создать аккаунт', hint: 'Шаг 1 из 3 — расскажите о себе', primary: 'Продолжить', google: true, switchLabel: 'Войти в существующий аккаунт' },
+    reg1: { title: 'Создать аккаунт', hint: 'Шаг 1 из 4 — расскажите о себе', primary: 'Продолжить', google: true, switchLabel: 'Войти в существующий аккаунт' },
     reg2: { title: 'Подтвердите email', hint: `Мы отправили код на ${email || 'вашу почту'}`, primary: 'Продолжить', google: false, switchLabel: 'Назад', resend: true },
-    reg3: { title: 'Почти готово', hint: 'Шаг 3 из 3 — придумайте username и пароль', primary: 'Создать аккаунт', google: false, switchLabel: 'Назад' },
+    reg3: { title: 'Почти готово', hint: 'Шаг 3 из 4 — придумайте username и пароль', primary: 'Создать аккаунт', google: false, switchLabel: 'Назад' },
+    interests: {
+      title: 'Что вам интересно?',
+      hint: 'Шаг 4 из 4 — выберите интересы, и мы подберём подходящие возможности',
+      primary: 'Сохранить',
+      google: false,
+      switchLabel: 'Пропустить'
+    },
     forgot1: {
       title: 'Восстановление пароля',
       hint: 'Введите email, привязанный к аккаунту — мы отправим код подтверждения',
@@ -292,6 +327,7 @@ export function AuthPage() {
     if (view === 'reg1') return onReg1();
     if (view === 'reg2') return onReg2();
     if (view === 'reg3') return onReg3();
+    if (view === 'interests') return onSaveInterests();
     if (view === 'forgot1') return onForgot1();
     if (view === 'forgot2') return onForgot2();
     return onForgot3();
@@ -303,6 +339,7 @@ export function AuthPage() {
     else if (view === 'reg1') setView('login');
     else if (view === 'reg2') setView('reg1');
     else if (view === 'reg3') setView('reg2');
+    else if (view === 'interests') onSkipInterests();
     else if (view === 'forgot1') setView('login');
     else if (view === 'forgot2') setView('forgot1');
     else onSkipPassword();
@@ -310,7 +347,7 @@ export function AuthPage() {
 
   return (
     <div className="ts-auth-page">
-      <div className="ts-auth-box">
+      <div className={`ts-auth-box${view === 'interests' ? ' wide' : ''}`}>
         <div className="ts-auth-head">
           <div className="ts-auth-logo">
             <img src={logo} alt="Teenage Space" />
@@ -382,6 +419,9 @@ export function AuthPage() {
               </div>
             </>
           )}
+          {view === 'interests' && (
+            <InterestPicker value={interests} onChange={setInterests} notify={notify} onNotifyChange={setNotify} />
+          )}
           {view === 'forgot1' && (
             <input className="ts-input auth" placeholder="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
           )}
@@ -418,7 +458,7 @@ export function AuthPage() {
             </button>
           )}
           {view !== 'start' && (
-            <button className="ts-auth-switch" onClick={onSwitch}>
+            <button className="ts-auth-switch" onClick={onSwitch} disabled={busy}>
               {c.switchLabel}
             </button>
           )}

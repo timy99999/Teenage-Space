@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, Injectable } from '@nestjs/comm
 import type { User } from '@supabase/supabase-js';
 import { SupabaseService } from '../supabase/supabase.service';
 import { ProfileRow, mapProfile } from '../common/mappers';
+import { TelegramLinkService } from '../bot/telegram-link.service';
 import { UpdateProfileDto } from './update-profile.dto';
 
 const NAME_CHANGE_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000;
@@ -17,7 +18,10 @@ function assertCooldownElapsed(fieldLabel: string, changedAt: string | null) {
 
 @Injectable()
 export class ProfileService {
-  constructor(private readonly supabase: SupabaseService) {}
+  constructor(
+    private readonly supabase: SupabaseService,
+    private readonly telegramLink: TelegramLinkService
+  ) {}
 
   async getOrCreate(user: User) {
     const { data, error } = await this.supabase.client.from('profiles').select('*').eq('id', user.id).maybeSingle();
@@ -61,6 +65,7 @@ export class ProfileService {
     if (dto.birthDate !== undefined) patch.birth_date = dto.birthDate || null;
     if (dto.theme !== undefined) patch.theme = dto.theme;
     if (dto.notifOptIn !== undefined) patch.notif_opt_in = dto.notifOptIn;
+    if (dto.interests !== undefined) patch.interests = dto.interests;
     if (dto.policyAccepted === true && !current.policyAcceptedAt) patch.policy_accepted_at = now.toISOString();
 
     const { data, error } = await this.supabase.client
@@ -73,10 +78,13 @@ export class ProfileService {
       if (error.code === '23505') throw new ConflictException('Этот Username уже занят');
       throw error;
     }
+    // Opting out has to cover messages already queued (e.g. held back overnight).
+    if (dto.notifOptIn === false) await this.telegramLink.dropPendingRecommendations(user.id);
     return mapProfile(data as ProfileRow);
   }
 
   async remove(user: User) {
+    await this.telegramLink.dropPendingRecommendations(user.id);
     // The bot's transcript/usage tables key on the Telegram chat id, not user_id, so
     // they don't cascade on auth-user deletion. Purge them first, while the link
     // still resolves this account to a chat id.

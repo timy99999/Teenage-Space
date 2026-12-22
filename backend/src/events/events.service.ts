@@ -4,15 +4,8 @@ import type { Cache } from 'cache-manager';
 import { Cron } from '@nestjs/schedule';
 import { SupabaseService } from '../supabase/supabase.service';
 import { EventRow, mapEvent } from '../common/mappers';
+import { BISHKEK_UTC_OFFSET_MS, todayInBishkek } from '../common/bishkek';
 import { QueryEventsDto } from './query-events.dto';
-
-// Kyrgyzstan doesn't observe DST, so a fixed UTC+6 offset is used instead of an IANA
-// timezone name — avoids depending on the runtime having full ICU timezone data.
-const BISHKEK_UTC_OFFSET_MS = 6 * 60 * 60 * 1000;
-
-function todayInBishkek(): string {
-  return new Date(Date.now() + BISHKEK_UTC_OFFSET_MS).toISOString().slice(0, 10);
-}
 
 /** Bishkek calendar date one month back — the cutoff for archiving date-less events. */
 function oneMonthAgoInBishkek(): string {

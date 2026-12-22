@@ -15,14 +15,47 @@ export const CATS: CategoryDef[] = [
 // "Другое" не отображается как своя вкладка/фильтр — такие мероприятия видны только в общей сетке.
 export const NAV_CATS: CategoryDef[] = CATS.filter((c) => c.key !== 'other');
 
-export const THEMES: CategoryDef[] = [
-  { key: 'sport', label: 'Спорт' },
-  { key: 'it', label: 'IT и AI' },
-  { key: 'eco', label: 'Экология' },
-  { key: 'media', label: 'Медиа' },
-  { key: 'mun', label: 'MUN' },
-  { key: 'other', label: 'Другое' }
+/** One vocabulary for both user interests and event themes. The keys mirror
+ *  backend/src/common/interests.ts and bot/bars/vocab.py — CI checks they agree. */
+export const INTERESTS: CategoryDef[] = [
+  { key: 'volunteering', label: 'Волонтёрство и благотворительность' },
+  { key: 'eco', label: 'Экология и защита природы' },
+  { key: 'business', label: 'Предпринимательство и бизнес' },
+  { key: 'it', label: 'IT и программирование' },
+  { key: 'ai', label: 'Искусственный интеллект' },
+  { key: 'media', label: 'Медиа и SMM' },
+  { key: 'design', label: 'Дизайн и творчество' },
+  { key: 'science', label: 'Наука и исследования' },
+  { key: 'mun', label: 'Международные отношения и Модель ООН' },
+  { key: 'speaking', label: 'Публичные выступления и ораторское мастерство' },
+  { key: 'exchange', label: 'Международные обмены' },
+  { key: 'summer', label: 'Летние программы' },
+  { key: 'projects', label: 'Проектная деятельность' },
+  { key: 'innovation', label: 'Инновации и технологии' },
+  { key: 'social_startups', label: 'Стартапы и социальное предпринимательство' },
+  { key: 'cybersecurity', label: 'Кибербезопасность' },
+  { key: 'essay', label: 'Эссе и писательское мастерство' }
 ];
+
+export function interestLabel(key: string): string {
+  return INTERESTS.find((i) => i.key === key)?.label ?? key;
+}
+
+/** Short theme chips for the catalogue's filter panel. Each covers one or more
+ *  interests; interests without a chip are deliberately absent to keep it compact. */
+export const THEME_FILTERS: (CategoryDef & { themes: string[] })[] = [
+  { key: 'it', label: 'IT и AI', themes: ['it', 'ai', 'cybersecurity'] },
+  { key: 'eco', label: 'Экология', themes: ['eco'] },
+  { key: 'mun', label: 'MUN', themes: ['mun'] },
+  { key: 'debate', label: 'Дебаты', themes: ['speaking'] },
+  { key: 'essay', label: 'Эссе', themes: ['essay'] },
+  { key: 'media', label: 'Медиа', themes: ['media'] }
+];
+
+/** Filter chips (as kept in the URL) → the event themes the API filters by. */
+export function themesForFilters(filterKeys: string[]): string[] {
+  return THEME_FILTERS.filter((f) => filterKeys.includes(f.key)).flatMap((f) => f.themes);
+}
 
 export const AGES = ['До 14', '14', '15', '16', '17', '18', '18+', '21+', 'Любой'];
 

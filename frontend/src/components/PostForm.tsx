@@ -1,7 +1,7 @@
 import { useState, type Dispatch, type SetStateAction } from 'react';
 import { Chip } from './Chip';
 import { ImageUploadField } from './ImageUploadField';
-import { CATS, THEMES } from '../data/constants';
+import { CATS, INTERESTS } from '../data/constants';
 import type { EventItem, PostFormValue } from '../types';
 
 const FORMATS = ['Личное', 'Командное'];
@@ -122,7 +122,7 @@ export function PostSiteInfo({ value: form, onChange: setForm, admin = false }: 
       <div>
         <div className="ts-field-label">Тема</div>
         <div className="ts-filter-chips">
-          {THEMES.map((c) => (
+          {INTERESTS.map((c) => (
             <Chip
               key={c.key}
               label={c.label}

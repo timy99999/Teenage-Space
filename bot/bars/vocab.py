@@ -20,13 +20,26 @@ CATEGORIES: dict[str, str] = {
     "other": "Другое",
 }
 
+# The same keys serve as event themes and as user interests; tests/test_interests_sync.py
+# holds this list, the backend's and the frontend's together.
 THEMES: dict[str, str] = {
-    "sport": "Спорт",
-    "it": "IT и AI",
-    "eco": "Экология",
-    "media": "Медиа",
-    "mun": "MUN",
-    "other": "Другое",
+    "volunteering": "Волонтёрство и благотворительность",
+    "eco": "Экология и защита природы",
+    "business": "Предпринимательство и бизнес",
+    "it": "IT и программирование",
+    "ai": "Искусственный интеллект",
+    "media": "Медиа и SMM",
+    "design": "Дизайн и творчество",
+    "science": "Наука и исследования",
+    "mun": "Международные отношения и Модель ООН",
+    "speaking": "Публичные выступления и ораторское мастерство",
+    "exchange": "Международные обмены",
+    "summer": "Летние программы",
+    "projects": "Проектная деятельность",
+    "innovation": "Инновации и технологии",
+    "social_startups": "Стартапы и социальное предпринимательство",
+    "cybersecurity": "Кибербезопасность",
+    "essay": "Эссе и писательское мастерство",
 }
 
 MONTHS_GENITIVE = [
