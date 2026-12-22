@@ -78,6 +78,25 @@ export function PostSiteInfo({ value: form, onChange: setForm, admin = false }: 
           <div className="ts-hint">Показывается в левом верхнем углу карточки и ведёт по ссылке.</div>
         </div>
       )}
+      {admin && (
+        <div>
+          <div className="ts-field-label">Приоритет</div>
+          <div className="ts-priority" role="radiogroup" aria-label="Приоритет">
+            {[1, 2, 3].map((n) => (
+              <button
+                key={n}
+                type="button"
+                role="radio"
+                aria-checked={form.priority === n}
+                aria-label={`Приоритет ${n}`}
+                className={`ts-priority-dot${n <= form.priority ? ' on' : ''}`}
+                onClick={() => setForm((v) => ({ ...v, priority: n }))}
+              />
+            ))}
+          </div>
+          <div className="ts-hint">Чем больше точек, тем выше событие в списке и в рекомендациях на главной.</div>
+        </div>
+      )}
       <div>
         <div className="ts-field-label">{admin ? 'Категории' : 'Категория'}</div>
         <div className="ts-filter-chips">
@@ -380,6 +399,7 @@ export function emptyPostForm(): PostFormValue {
     description: '',
     organizerName: '',
     organizerUrl: '',
+    priority: 1,
     registrationUrl: '',
     extraLinks: [{ title: '', url: '' }],
     instagram: '',
@@ -426,6 +446,7 @@ export function eventToPostForm(event: EventItem): PostFormValue {
     description: event.description,
     organizerName: event.organizerName ?? '',
     organizerUrl: event.organizerUrl ?? '',
+    priority: event.priority ?? 1,
     registrationUrl: event.registrationUrl ?? '',
     extraLinks: event.extraLinks.length
       ? event.extraLinks.map((l) => ({ title: l.title ?? '', url: l.url }))

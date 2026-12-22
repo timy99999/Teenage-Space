@@ -492,10 +492,11 @@ export function GridPage({ mode, seo }: { mode: GridMode; seo?: GridSeoOverride 
             )}
           </div>
           <div className="ts-sort-seg" role="group" aria-label="Сортировка">
-            <button className={`ts-sort-seg-btn${sort === 'new' ? ' active' : ''}`} onClick={() => setSingle('sort', null)}>
-              Сначала новые
-            </button>
-            <button className={`ts-sort-seg-btn${sort === 'deadline' ? ' active' : ''}`} onClick={() => setSingle('sort', 'deadline')}>
+            <button
+              className={`ts-sort-seg-btn${sort === 'deadline' ? ' active' : ''}`}
+              aria-pressed={sort === 'deadline'}
+              onClick={() => setSingle('sort', sort === 'deadline' ? null : 'deadline')}
+            >
               Скоро дедлайн
             </button>
           </div>

@@ -2932,3 +2932,10 @@ a.ts-card-organizer:hover {
   line-height: 1.6;
   color: var(--ts-muted);
 }
+
+.ts-priority { display: flex; gap: 10px; padding: 4px 0; }
+.ts-priority-dot {
+  width: 22px; height: 22px; padding: 0; border-radius: 50%; cursor: pointer;
+  border: 2px solid var(--ts-violet); background: transparent;
+}
+.ts-priority-dot.on { background: var(--ts-violet); }

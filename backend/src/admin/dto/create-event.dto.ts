@@ -77,6 +77,12 @@ export class CreateEventDto {
   description!: string;
 
   @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(3)
+  priority?: number;
+
+  @IsOptional()
   @IsString()
   organizerName?: string | null;
 

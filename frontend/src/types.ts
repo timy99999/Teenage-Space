@@ -35,6 +35,7 @@ export interface EventItem {
   extraLinks: ExtraLink[];
   organizerName: string | null;
   organizerUrl: string | null;
+  priority: number;
   telegram: string | null;
   isPast: boolean;
   archived: boolean;
@@ -430,6 +431,7 @@ export interface PostFormValue {
   description: string;
   organizerName: string;
   organizerUrl: string;
+  priority: number;
   registrationUrl: string;
   extraLinks: { title: string; url: string }[];
   instagram: string;

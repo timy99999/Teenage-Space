@@ -32,6 +32,7 @@ export interface EventRow {
   extra_links: ExtraLinkRow[] | null;
   organizer_name: string | null;
   organizer_url: string | null;
+  priority?: number | null;
   telegram: string | null;
   is_past: boolean;
   archived: boolean;
@@ -68,6 +69,7 @@ export function mapEvent(row: EventRow) {
     extraLinks: row.extra_links ?? [],
     organizerName: row.organizer_name,
     organizerUrl: row.organizer_url,
+    priority: row.priority ?? 1,
     telegram: row.telegram,
     isPast: row.is_past,
     archived: row.archived,

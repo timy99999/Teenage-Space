@@ -58,6 +58,7 @@ function buildFormFromSubmission(s: AdminSubmission): PostFormValue {
     description: s.description ?? '',
     organizerName: '',
     organizerUrl: '',
+    priority: 1,
     registrationUrl: s.registrationUrl ?? '',
     extraLinks: s.extraLinks.length ? s.extraLinks.map((l) => ({ title: l.title ?? '', url: l.url })) : [{ title: '', url: '' }],
     instagram: s.instagram ?? '',

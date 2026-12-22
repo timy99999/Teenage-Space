@@ -209,6 +209,7 @@ export class AdminService {
         description: dto.description,
         organizer_name: dto.organizerName || null,
         organizer_url: dto.organizerUrl || null,
+        priority: dto.priority ?? 1,
         instagram: dto.instagram || null,
         registration_url: dto.registrationUrl || null,
         extra_links: dto.extraLinks ?? [],
@@ -251,6 +252,7 @@ export class AdminService {
     if (dto.description !== undefined) patch.description = dto.description;
     if (dto.organizerName !== undefined) patch.organizer_name = dto.organizerName || null;
     if (dto.organizerUrl !== undefined) patch.organizer_url = dto.organizerUrl || null;
+    if (dto.priority !== undefined) patch.priority = dto.priority;
     if (dto.registrationUrl !== undefined) patch.registration_url = dto.registrationUrl || null;
     if (dto.extraLinks !== undefined) patch.extra_links = dto.extraLinks;
     if (dto.instagram !== undefined) patch.instagram = dto.instagram || null;

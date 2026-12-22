@@ -117,7 +117,11 @@ export class EventsService implements OnModuleInit {
     if (error) throw error;
 
     const rows = (data ?? []) as EventRow[];
-    const ordered = query.sort === 'deadline' ? sortByDeadline(rows, todayInBishkek()) : rows;
+    // Default order: highest admin priority first, then newest (the query order; sort is stable).
+    const ordered =
+      query.sort === 'deadline'
+        ? sortByDeadline(rows, todayInBishkek())
+        : [...rows].sort((a, b) => (b.priority ?? 1) - (a.priority ?? 1));
     return ordered.map(mapEvent);
   }
 
