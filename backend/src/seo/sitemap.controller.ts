@@ -4,7 +4,7 @@ import { SupabaseService } from '../supabase/supabase.service';
 const SITE_URL = 'https://teenagespace.com';
 
 // Разделы каталога (/opportunities/:category); ключи совпадают с NAV_CATS на фронте.
-const CATEGORY_KEYS = ['volunteering', 'social', 'eduevent', 'contest', 'hackathon', 'olympiad', 'internship'];
+const CATEGORY_KEYS = ['volunteering', 'social', 'eduevent', 'contest', 'hackathon', 'olympiad', 'summer', 'internship'];
 
 interface UrlEntry {
   loc: string;

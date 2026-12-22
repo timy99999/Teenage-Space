@@ -15,6 +15,7 @@ CATEGORIES: dict[str, str] = {
     "contest": "Конкурсы",
     "hackathon": "Хакатоны",
     "olympiad": "Олимпиады",
+    "summer": "Летние программы",
     "internship": "Стажировки",
     "other": "Другое",
 }
