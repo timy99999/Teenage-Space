@@ -31,8 +31,18 @@ export interface PostFormFieldsProps {
   admin?: boolean;
 }
 
+/** event_time is one text column: "18:00" or, for a one-day event, "18:00–20:00". */
+function splitTime(t: string): [string, string] {
+  const [start = '', end = ''] = t.split(/\s*[–-]\s*/);
+  return [start, end];
+}
+function joinTime(start: string, end: string): string {
+  return start && end ? `${start}–${end}` : start || '';
+}
+
 export function PostSiteInfo({ value: form, onChange: setForm, admin = false }: PostFormFieldsProps) {
   const [dateRange, setDateRange] = useState(() => !!form.eventDateEnd);
+  const [timeStart, timeEnd] = splitTime(form.eventTime);
   const anyAge =
     form.ageMin !== '' && form.ageMax !== '' && Number(form.ageMin) === 0 && Number(form.ageMax) === 99;
 
@@ -40,6 +50,8 @@ export function PostSiteInfo({ value: form, onChange: setForm, admin = false }: 
     setDateRange((r) => {
       const next = !r;
       if (!next) setForm((v) => ({ ...v, eventDateEnd: '' }));
+      // A time range only makes sense for a single day — keep just the start time for a date range.
+      else setForm((v) => ({ ...v, eventTime: splitTime(v.eventTime)[0] }));
       return next;
     });
   }
@@ -210,14 +222,26 @@ export function PostSiteInfo({ value: form, onChange: setForm, admin = false }: 
             </label>
           )}
           <label className="ts-date-field">
-            Время (необязательно)
+            {dateRange ? 'Время (необязательно)' : 'Начало (необязательно)'}
             <input
               type="time"
               className="ts-input"
-              value={form.eventTime}
-              onChange={(e) => setForm((v) => ({ ...v, eventTime: e.target.value }))}
+              value={timeStart}
+              onChange={(e) => setForm((v) => ({ ...v, eventTime: joinTime(e.target.value, dateRange ? '' : splitTime(v.eventTime)[1]) }))}
             />
           </label>
+          {!dateRange && (
+            <label className="ts-date-field">
+              Конец (необязательно)
+              <input
+                type="time"
+                className="ts-input"
+                value={timeEnd}
+                disabled={!timeStart}
+                onChange={(e) => setForm((v) => ({ ...v, eventTime: joinTime(splitTime(v.eventTime)[0], e.target.value) }))}
+              />
+            </label>
+          )}
         </div>
         <button type="button" className="ts-btn-outline small" style={{ marginTop: 10 }} onClick={toggleDateRange}>
           {dateRange ? 'Указать одну дату' : 'Указать две даты'}
