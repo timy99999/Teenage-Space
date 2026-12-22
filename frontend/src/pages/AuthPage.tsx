@@ -9,6 +9,18 @@ import { trackFeature } from '../lib/tracking';
 import { DateField } from '../components/DateField';
 import type { Profile } from '../types';
 
+/** Supabase Auth errors are English; map the ones users actually hit to Russian. */
+function authErrorText(e: unknown, fallback: string): string {
+  const err = e as { code?: string; status?: number; message?: string } | null;
+  const code = err?.code ?? '';
+  if (code === 'over_email_send_rate_limit' || code === 'over_request_rate_limit' || err?.status === 429) {
+    return 'Слишком много попыток. Подождите пару минут и попробуйте снова.';
+  }
+  if (code === 'otp_disabled' || code === 'user_not_found') return 'Аккаунт с такой почтой не найден';
+  if (code === 'email_address_invalid' || code === 'validation_failed') return 'Проверьте адрес почты';
+  return fallback;
+}
+
 type View = 'start' | 'login' | 'reg1' | 'reg2' | 'reg3' | 'forgot1' | 'forgot2' | 'forgot3';
 
 export function AuthPage() {
@@ -101,7 +113,7 @@ export function AuthPage() {
       setView('reg2');
       startResend();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Не удалось отправить код');
+      setError(authErrorText(e, 'Не удалось отправить код'));
     } finally {
       setBusy(false);
     }
@@ -158,7 +170,7 @@ export function AuthPage() {
       flash('Аккаунт создан');
       await finishSignIn();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Не удалось создать аккаунт');
+      setError(authErrorText(e, e instanceof Error ? e.message : 'Не удалось создать аккаунт'));
     } finally {
       setBusy(false);
     }
@@ -171,7 +183,12 @@ export function AuthPage() {
 
   async function onResend() {
     if (resendLeft > 0) return;
-    await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: view === 'reg2' } });
+    const { error: otpError } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: view === 'reg2' } });
+    if (otpError) {
+      setError(authErrorText(otpError, 'Не удалось отправить код'));
+      return;
+    }
+    setError('');
     startResend();
     flash('Код отправлен ещё раз');
   }
@@ -190,7 +207,7 @@ export function AuthPage() {
       setView('forgot2');
       startResend();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Не удалось отправить код');
+      setError(authErrorText(e, 'Не удалось отправить код'));
     } finally {
       setBusy(false);
     }
