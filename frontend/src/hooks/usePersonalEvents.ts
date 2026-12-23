@@ -30,12 +30,13 @@ export function usePersonalEvents() {
     const saved = id
       ? await api.put<PersonalEvent>(`/personal-events/${id}`, body)
       : await api.post<PersonalEvent>('/personal-events', body);
-    if (!id) trackFeature('calendar_own_add');
+    trackFeature(id ? 'calendar_own_edit' : 'calendar_own_add');
     setOwn((prev) => [...prev.filter((e) => e.id !== saved.id), saved]);
   }, []);
 
   const remove = useCallback(async (id: string) => {
     await api.del(`/personal-events/${id}`);
+    trackFeature('calendar_own_remove');
     setOwn((prev) => prev.filter((e) => e.id !== id));
   }, []);
 

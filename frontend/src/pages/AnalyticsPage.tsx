@@ -55,6 +55,7 @@ const RETENTION_COLUMNS = ['День 1', 'Неделя', 'Месяц'];
 
 const FEATURE_GROUP_LABELS: Record<string, string> = {
   engagement: 'Вовлечённость',
+  cabinet: 'Личный кабинет',
   discovery: 'Поиск и фильтры',
   education: 'Образование',
   contribution: 'Заявки',
