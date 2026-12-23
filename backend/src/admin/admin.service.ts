@@ -127,6 +127,7 @@ export class AdminService {
     if (dto.imageUrl !== undefined) patch.image_url = dto.imageUrl;
     if (dto.category !== undefined) patch.category = dto.category;
     if (dto.themes !== undefined) patch.themes = dto.themes;
+    if (dto.modes !== undefined) patch.modes = dto.modes;
     if (dto.ageMin !== undefined) patch.age_min = dto.ageMin;
     if (dto.ageMax !== undefined) patch.age_max = dto.ageMax;
     if (dto.format !== undefined) patch.format = dto.format;
@@ -191,6 +192,7 @@ export class AdminService {
         category: categories[0] ?? dto.category,
         categories,
         themes: dto.themes ?? [],
+        modes: dto.modes ?? [],
         age_min: dto.ageMin,
         age_max: dto.ageMax,
         age_label: deriveAgeLabel(dto.ageMin, dto.ageMax),
@@ -236,6 +238,7 @@ export class AdminService {
       patch.category = dto.category;
     }
     if (dto.themes !== undefined) patch.themes = dto.themes;
+    if (dto.modes !== undefined) patch.modes = dto.modes;
     if (dto.ageMin !== undefined) patch.age_min = dto.ageMin;
     if (dto.ageMax !== undefined) patch.age_max = dto.ageMax;
     if (dto.format !== undefined) patch.format = dto.format;

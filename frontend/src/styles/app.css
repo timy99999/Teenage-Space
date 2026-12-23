@@ -1042,7 +1042,6 @@
 }
 .ts-filter-group + .ts-filter-group {
   padding: 0 18px;
-  margin-top: 14px;
   border-left: 1px dashed var(--ts-grey-line);
 }
 .ts-filter-group:last-child {
@@ -1054,6 +1053,37 @@
   font-weight: 600;
   margin-bottom: 7px;
   white-space: nowrap;
+}
+/* laptops: tighten the gaps so the whole row fits without scrolling */
+@media (max-width: 1400px) {
+  .ts-grid-header {
+    gap: 14px;
+    padding-right: 20px;
+  }
+  .ts-filter-group,
+  .ts-filter-group + .ts-filter-group {
+    padding-right: 10px;
+  }
+  .ts-filter-group + .ts-filter-group {
+    padding-left: 10px;
+  }
+  .ts-filter-group:last-child {
+    padding-right: 0;
+  }
+}
+@media (min-width: 769px) and (max-width: 1340px) {
+  .ts-grid-page-compact .ts-grid-title {
+    font-size: 36px;
+  }
+}
+/* two short filters (Цена over Уровень) sharing one column, sized to stay about as
+   tall as the two-row groups beside them */
+.ts-filter-group.stacked .ts-filter-label {
+  font-size: 15px;
+  margin-bottom: 4px;
+}
+.ts-filter-group.stacked .ts-filter-chips + .ts-filter-label {
+  margin-top: 8px;
 }
 .ts-filter-chips {
   display: flex;

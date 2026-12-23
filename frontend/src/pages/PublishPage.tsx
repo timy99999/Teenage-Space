@@ -46,6 +46,7 @@ export function PublishPage() {
         imageUrl: form.imageUrl,
         category: form.categories[0] || null,
         themes: form.themes,
+        modes: form.modes,
         ageMin: form.ageMin === '' ? null : form.ageMin,
         ageMax: form.ageMax === '' ? null : form.ageMax,
         format: form.format || null,

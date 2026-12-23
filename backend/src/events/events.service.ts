@@ -82,6 +82,9 @@ export class EventsService implements OnModuleInit {
     const themes = query.themes?.split(',').filter(Boolean) ?? [];
     if (themes.length) q = q.overlaps('themes', themes);
 
+    const modes = query.modes?.split(',').filter(Boolean) ?? [];
+    if (modes.length) q = q.overlaps('modes', modes);
+
     if (query.age) {
       const m = query.age.match(/^(\d+)\s*-\s*(\d+)$/);
       let lo: number | null = null;

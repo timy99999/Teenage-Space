@@ -1,5 +1,5 @@
 import type { EventItem } from '../types';
-import { CATS, fmtDate, fmtEventWhen, interestLabel } from '../data/constants';
+import { CATS, EVENT_MODES, fmtDate, fmtEventWhen, interestLabel } from '../data/constants';
 import { EventPhoto } from './EventPhoto';
 import { ShareButton } from './ShareButton';
 import { PublishInfo } from './PublishInfo';
@@ -28,11 +28,15 @@ interface EventDetailsProps {
  *  drift out of sync. */
 export function EventDetails({ event, fav, onToggleFav, loggedIn }: EventDetailsProps) {
   const themeLabel = event.themes.map(interestLabel).join(', ');
+  // `?? []`: a copy cached by an older version of the site has no modes.
+  const modes = EVENT_MODES.filter((m) => (event.modes ?? []).includes(m.key));
+  const modeLabel = modes.length > 1 ? 'Онлайн и офлайн' : modes[0]?.label;
   const priceLabel = event.price === 'free' ? 'Бесплатно' : event.cost ?? '';
   const fields = [
     ...(themeLabel ? [{ l: 'Тема', v: themeLabel }] : []),
     { l: 'Возраст', v: event.ageLabel },
-    ...(event.format ? [{ l: 'Формат участия', v: event.format }] : []),
+    ...(modeLabel ? [{ l: 'Формат', v: modeLabel }] : []),
+    ...(event.format ? [{ l: 'Участие', v: event.format }] : []),
     ...(priceLabel ? [{ l: 'Цена', v: priceLabel }] : []),
     { l: 'Уровень', v: event.level === 'local' ? 'Локальное' : 'Международное' },
     ...(event.eventDate ? [{ l: 'Дата', v: fmtEventWhen(event.eventDate, event.eventDateEnd, event.eventTime) }] : []),

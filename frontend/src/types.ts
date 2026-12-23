@@ -1,6 +1,8 @@
 export type PriceType = 'free' | 'paid';
 export type Level = 'local' | 'intl';
 export type Format = 'Личное' | 'Командное';
+/** Where it takes place; an event with both is hybrid. */
+export type EventMode = 'online' | 'offline';
 
 export interface ExtraLink {
   title: string | null;
@@ -14,6 +16,7 @@ export interface EventItem {
   category: string;
   categories: string[];
   themes: string[];
+  modes: EventMode[];
   ageMin: number;
   ageMax: number;
   ageLabel: string;
@@ -151,6 +154,7 @@ export interface AdminSubmission {
   title: string;
   category: string | null;
   themes: string[];
+  modes: EventMode[];
   ageMin: number | null;
   ageMax: number | null;
   format: string | null;
@@ -416,6 +420,7 @@ export interface PostFormValue {
   title: string;
   categories: string[];
   themes: string[];
+  modes: EventMode[];
   ageMin: number | '';
   ageMax: number | '';
   format: string;

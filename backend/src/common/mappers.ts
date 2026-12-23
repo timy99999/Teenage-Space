@@ -1,3 +1,4 @@
+import type { EventMode } from './event-modes';
 import { cleanInterests } from './interests';
 import { normalizeKgPhone, whatsappLink } from './phone';
 
@@ -12,6 +13,7 @@ export interface EventRow {
   category: string;
   categories: string[] | null;
   themes: string[];
+  modes: EventMode[] | null;
   age_min: number;
   age_max: number;
   age_label: string;
@@ -49,6 +51,7 @@ export function mapEvent(row: EventRow) {
     category: row.category,
     categories: row.categories?.length ? row.categories : row.category ? [row.category] : [],
     themes: row.themes ?? [],
+    modes: row.modes ?? [],
     ageMin: row.age_min,
     ageMax: row.age_max,
     ageLabel: row.age_label,
@@ -223,6 +226,7 @@ export interface SubmissionAdminRow extends SubmissionRow {
   user_id: string;
   category: string | null;
   themes: string[];
+  modes: EventMode[] | null;
   age_min: number | null;
   age_max: number | null;
   format: string | null;
@@ -263,6 +267,7 @@ export function mapSubmissionAdmin(row: SubmissionAdminRow, submitter?: Submitte
     title: row.title,
     category: row.category,
     themes: row.themes ?? [],
+    modes: row.modes ?? [],
     ageMin: row.age_min,
     ageMax: row.age_max,
     format: row.format,

@@ -24,6 +24,11 @@ export class QueryEventsDto {
   @IsString()
   themes?: string;
 
+  /** Comma-separated `online` / `offline`; both means either. */
+  @IsOptional()
+  @IsString()
+  modes?: string;
+
   @IsOptional()
   @IsIn(['free', 'paid'])
   price?: 'free' | 'paid';

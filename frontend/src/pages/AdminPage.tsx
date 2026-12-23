@@ -42,6 +42,7 @@ function buildFormFromSubmission(s: AdminSubmission): PostFormValue {
     title: s.title,
     categories: s.category ? [s.category] : [],
     themes: s.themes,
+    modes: s.modes ?? [],
     ageMin: s.ageMin ?? 0,
     ageMax: s.ageMax ?? 0,
     format: s.format ?? '',

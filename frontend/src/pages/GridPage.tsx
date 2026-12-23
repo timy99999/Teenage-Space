@@ -10,7 +10,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useUI } from '../contexts/UIContext';
 import { api } from '../lib/api';
 import { CATEGORY_SEO, categoryJsonLd } from '../data/categorySeo';
-import { CATS, NAV_CATS, THEME_FILTERS, TITLES, plural, themesForFilters } from '../data/constants';
+import { CATS, EVENT_MODES, NAV_CATS, THEME_FILTERS, TITLES, plural, themesForFilters } from '../data/constants';
 import { EventCard } from '../components/EventCard';
 import { NewsCard } from '../components/NewsCard';
 import { Chip } from '../components/Chip';
@@ -55,12 +55,13 @@ const CONFIRM_COPY: Record<ConfirmKind, { title: string; message: (title: string
 export type GridMode = 'opps' | 'fav' | 'vote' | 'news';
 
 const THEME_KEYS = THEME_FILTERS.map((t) => t.key);
+const MODE_KEYS: string[] = EVENT_MODES.map((m) => m.key);
 const CAT_KEYS = NAV_CATS.map((c) => c.key);
 // Filter params that live in the URL (and, for the catalog, in localStorage).
-const URL_FILTER_KEYS = ['themes', 'cats', 'price', 'level', 'age', 'q', 'sort', 'rec'] as const;
+const URL_FILTER_KEYS = ['themes', 'cats', 'modes', 'price', 'level', 'age', 'q', 'sort', 'rec'] as const;
 // Subset persisted to localStorage — search text and sort are intentionally NOT
 // remembered across fresh visits, only the actual filters.
-const REMEMBERED_KEYS = ['themes', 'cats', 'price', 'level', 'age'] as const;
+const REMEMBERED_KEYS = ['themes', 'cats', 'modes', 'price', 'level', 'age'] as const;
 const FILTERS_LS_KEY = 'ts-opps-filters-v1';
 
 /** Переопределение SEO-тегов для случая, когда каталог смонтирован не на своём
@@ -101,6 +102,7 @@ export function GridPage({ mode, seo }: { mode: GridMode; seo?: GridSeoOverride 
 
   const fThemes = readList('themes', THEME_KEYS);
   const fCats = readList('cats', CAT_KEYS);
+  const fModes = readList('modes', MODE_KEYS);
   const priceParam = params.get('price');
   const fPrice: 'free' | 'paid' | null = priceParam === 'free' || priceParam === 'paid' ? priceParam : null;
   const levelParam = params.get('level');
@@ -172,6 +174,10 @@ export function GridPage({ mode, seo }: { mode: GridMode; seo?: GridSeoOverride 
     trackFeature('filter_apply', 'category');
     toggleInList('cats', CAT_KEYS, k);
   };
+  const toggleMode = (k: string) => {
+    trackFeature('filter_apply', 'mode');
+    toggleInList('modes', MODE_KEYS, k);
+  };
   const togglePrice = (k: 'free' | 'paid') => {
     trackFeature('filter_apply', 'price');
     setSingle('price', fPrice === k ? null : k);
@@ -225,6 +231,7 @@ export function GridPage({ mode, seo }: { mode: GridMode; seo?: GridSeoOverride 
   const normalizedFilters: Record<string, string | null> = {
     themes: fThemes.length ? fThemes.join(',') : null,
     cats: fCats.length ? fCats.join(',') : null,
+    modes: fModes.length ? fModes.join(',') : null,
     price: fPrice,
     level: fLevel,
     age: ageApplied || null,
@@ -273,6 +280,7 @@ export function GridPage({ mode, seo }: { mode: GridMode; seo?: GridSeoOverride 
     excludeCategory: isOpps && !category ? 'internship' : undefined,
     categories: isVote ? fCats : undefined,
     themes: themesForFilters(fThemes),
+    modes: fModes,
     price: fPrice,
     level: fLevel,
     age: ageApplied,
@@ -347,7 +355,7 @@ export function GridPage({ mode, seo }: { mode: GridMode; seo?: GridSeoOverride 
   const catSeo = isOpps && category ? CATEGORY_SEO[category] : undefined;
 
   const activeFilterCount =
-    fThemes.length + fCats.length + (fPrice ? 1 : 0) + (fLevel ? 1 : 0) + (ageApplied ? 1 : 0) + (qApplied ? 1 : 0);
+    fThemes.length + fCats.length + fModes.length + (fPrice ? 1 : 0) + (fLevel ? 1 : 0) + (ageApplied ? 1 : 0) + (qApplied ? 1 : 0);
   const nonSearchFilterCount = activeFilterCount - (qApplied ? 1 : 0);
   const anyActive = activeFilterCount > 0 || sort !== 'new' || recommended;
 
@@ -417,6 +425,14 @@ export function GridPage({ mode, seo }: { mode: GridMode; seo?: GridSeoOverride 
               <div className="ts-age-hint">{ageApplied ? `фильтр: ${ageApplied}` : 'например 15 или 12-15'}</div>
             </div>
             <div className="ts-filter-group">
+              <div className="ts-filter-label">Формат</div>
+              <div className="ts-filter-chips grid-2">
+                {EVENT_MODES.map((m) => (
+                  <Chip key={m.key} label={m.label} small onGrey active={fModes.includes(m.key)} onClick={() => toggleMode(m.key)} />
+                ))}
+              </div>
+            </div>
+            <div className="ts-filter-group stacked">
               <div className="ts-filter-label">Цена</div>
               <div className="ts-filter-chips col">
                 {[
@@ -426,8 +442,6 @@ export function GridPage({ mode, seo }: { mode: GridMode; seo?: GridSeoOverride 
                   <Chip key={p.k} label={p.l} small onGrey active={fPrice === p.k} onClick={() => togglePrice(p.k)} />
                 ))}
               </div>
-            </div>
-            <div className="ts-filter-group">
               <div className="ts-filter-label">Уровень</div>
               <div className="ts-filter-chips col">
                 {[
@@ -567,6 +581,15 @@ export function GridPage({ mode, seo }: { mode: GridMode; seo?: GridSeoOverride 
                 </button>
               </div>
               <div className="ts-mobile-filter-hint">{ageApplied ? `фильтр: ${ageApplied}` : 'например 15 или 12-15'}</div>
+            </div>
+
+            <div className="ts-mobile-filter-group">
+              <div className="ts-mobile-filter-group-label">Формат</div>
+              <div className="ts-mobile-filter-chips">
+                {EVENT_MODES.map((m) => (
+                  <Chip key={m.key} label={m.label} active={fModes.includes(m.key)} onClick={() => toggleMode(m.key)} />
+                ))}
+              </div>
             </div>
 
             <div className="ts-mobile-filter-group">

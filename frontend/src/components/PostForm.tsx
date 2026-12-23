@@ -1,7 +1,7 @@
 import { useState, type Dispatch, type SetStateAction } from 'react';
 import { Chip } from './Chip';
 import { ImageUploadField } from './ImageUploadField';
-import { CATS, INTERESTS } from '../data/constants';
+import { CATS, EVENT_MODES, INTERESTS } from '../data/constants';
 import type { EventItem, PostFormValue } from '../types';
 
 const FORMATS = ['Личное', 'Командное'];
@@ -174,6 +174,25 @@ export function PostSiteInfo({ value: form, onChange: setForm, admin = false }: 
             </label>
           </div>
         )}
+      </div>
+      <div>
+        <div className="ts-field-label">Формат</div>
+        <div className="ts-filter-chips">
+          {EVENT_MODES.map((m) => (
+            <Chip
+              key={m.key}
+              label={m.label}
+              active={form.modes.includes(m.key)}
+              onClick={() =>
+                setForm((v) => ({
+                  ...v,
+                  modes: v.modes.includes(m.key) ? v.modes.filter((x) => x !== m.key) : [...v.modes, m.key]
+                }))
+              }
+            />
+          ))}
+        </div>
+        <div className="ts-hint">Для гибридного формата выберите оба.</div>
       </div>
       <div>
         <div className="ts-field-label">Участие</div>
@@ -383,6 +402,7 @@ export function emptyPostForm(): PostFormValue {
     title: '',
     categories: [],
     themes: [],
+    modes: [],
     ageMin: 0,
     ageMax: 0,
     format: '',
@@ -430,6 +450,7 @@ export function eventToPostForm(event: EventItem): PostFormValue {
     title: event.title,
     categories: event.categories,
     themes: event.themes,
+    modes: event.modes ?? [],
     ageMin: event.ageMin,
     ageMax: event.ageMax,
     format: event.format,

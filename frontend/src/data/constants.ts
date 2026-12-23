@@ -1,4 +1,4 @@
-import type { CategoryDef } from '../types';
+import type { CategoryDef, EventMode } from '../types';
 
 export const CATS: CategoryDef[] = [
   { key: 'volunteering', label: 'Волонтёрство' },
@@ -50,6 +50,12 @@ export const THEME_FILTERS: (CategoryDef & { themes: string[] })[] = [
   { key: 'debate', label: 'Дебаты', themes: ['speaking'] },
   { key: 'essay', label: 'Эссе', themes: ['essay'] },
   { key: 'media', label: 'Медиа', themes: ['media'] }
+];
+
+/** Where an event takes place. Several at once = hybrid. */
+export const EVENT_MODES: { key: EventMode; label: string }[] = [
+  { key: 'online', label: 'Онлайн' },
+  { key: 'offline', label: 'Офлайн' }
 ];
 
 /** Filter chips (as kept in the URL) → the event themes the API filters by. */

@@ -31,6 +31,7 @@ export class SubmissionsService {
         image_url: dto.imageUrl,
         category: dto.category ?? null,
         themes: dto.themes ?? [],
+        modes: dto.modes ?? [],
         age_min: dto.ageMin ?? null,
         age_max: dto.ageMax ?? null,
         format: dto.format ?? null,

@@ -11,6 +11,7 @@ export interface EventFilters {
   excludeCategory?: string;
   categories?: string[];
   themes?: string[];
+  modes?: string[];
   price?: 'free' | 'paid' | null;
   level?: 'local' | 'intl' | null;
   age?: string;
@@ -29,6 +30,7 @@ function buildQuery(filters: EventFilters): string {
   if (filters.excludeCategory) params.set('excludeCategory', filters.excludeCategory);
   if (filters.categories?.length) params.set('categories', filters.categories.join(','));
   if (filters.themes?.length) params.set('themes', filters.themes.join(','));
+  if (filters.modes?.length) params.set('modes', filters.modes.join(','));
   if (filters.price) params.set('price', filters.price);
   if (filters.level) params.set('level', filters.level);
   if (filters.age) params.set('age', filters.age);
