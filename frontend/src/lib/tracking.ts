@@ -12,6 +12,8 @@ export type LinkKind = 'registration' | 'instagram' | 'telegram' | 'extra_link' 
 export type FeatureKey =
   | 'favorite_add'
   | 'favorite_remove'
+  | 'calendar_add'
+  | 'calendar_remove'
   | 'rating_submit'
   | 'share_click'
   | 'search_query'

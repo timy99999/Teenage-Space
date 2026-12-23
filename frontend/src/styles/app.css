@@ -1511,13 +1511,22 @@ a.ts-card-organizer:hover {
   min-height: 56px;
   padding: 10px 12px 12px;
   display: flex;
+  /* the right-hand group drops to its own line when a deadline badge makes it too wide */
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
 }
+.ts-card-foot-left {
+  display: flex;
+  flex-shrink: 0;
+  gap: 6px;
+}
 .ts-card-foot-right {
   display: flex;
+  flex: 1 1 auto;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
   min-width: 0;
 }
@@ -1563,6 +1572,34 @@ a.ts-card-organizer:hover {
   height: 46px;
   font-size: 20px;
   background: transparent;
+}
+.ts-fav-btn.calendar:hover,
+.ts-fav-btn.calendar.on {
+  color: var(--ts-chip-active);
+  border-color: var(--ts-chip-active);
+}
+.ts-cal-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 20px;
+  border: 1px solid var(--ts-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ts-fg);
+  font-size: 15px;
+  cursor: pointer;
+  transition: color 0.18s, border-color 0.18s;
+}
+.ts-cal-btn:hover {
+  border-color: var(--ts-chip-active);
+  color: var(--ts-chip-active);
+}
+.ts-cal-btn.on {
+  border-color: var(--ts-chip-active);
+  background: var(--ts-chip-active);
+  color: var(--ts-chip-active-fg);
 }
 .ts-share-btn {
   transition: color 0.18s, border-color 0.18s;
@@ -2625,7 +2662,10 @@ a.ts-card-organizer:hover {
   position: fixed;
   left: 50%;
   bottom: 34px;
-  transform: translateX(-50%);
+  /* not transform: the entrance animation sets that and would undo the centring */
+  translate: -50% 0;
+  width: max-content;
+  max-width: calc(100vw - 28px);
   z-index: 200;
   padding: 14px 22px;
   border-radius: 999px;
@@ -3419,4 +3459,51 @@ img.ts-photo-main {
 }
 .ts-event-row-cols .ts-modal-desc {
   overflow-wrap: anywhere;
+}
+
+/* ---- personal cabinet: a row of pill tabs over the chosen page ---- */
+.ts-cabinet-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  padding: 18px 34px;
+  background: var(--ts-bg);
+  border-bottom: 1px solid var(--ts-line);
+}
+.ts-cabinet-header nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+/* literal violets: the theme's accent is too light for white text in the dark theme */
+.ts-cabinet-tab {
+  padding: 11px 26px;
+  border-radius: 999px;
+  background: #7c3aed;
+  color: #fff;
+  font-family: 'Open Sans', sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  transition: background 0.16s, box-shadow 0.16s;
+}
+.ts-cabinet-tab:hover {
+  background: #6d28d9;
+  color: #fff;
+}
+.ts-cabinet-tab.active {
+  background: #5b21b6;
+  box-shadow: 0 0 0 3px var(--ts-bg), 0 0 0 5px #8b5cf6;
+}
+.ts-cabinet-note {
+  margin: 20px 34px 0;
+  padding: 14px 20px;
+  border-radius: 14px;
+  background: var(--ts-surface2);
+  font-family: 'Open Sans', sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.ts-cabinet .ts-calendar-details,
+.ts-cabinet .ts-event-row {
+  scroll-margin-top: 95px;
 }

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { EventItem } from '../types';
 import { fmtEventWhen } from '../data/constants';
 import { deadlineBadge } from '../lib/deadline';
+import { CalendarButton } from './CalendarButton';
 import { EventPhoto } from './EventPhoto';
 import { useAuth } from '../contexts/AuthContext';
 import { trackLinkClick } from '../lib/tracking';
@@ -97,16 +98,19 @@ export function EventCard({ event, onOpen, isVoteMode, favActive, onToggleFav, r
             ))}
           </div>
         ) : (
-          <button
-            className={`ts-fav-btn${favActive ? ' on' : ''}`}
-            title="В избранное"
-            onClick={(e) => {
-              e.stopPropagation();
-              onToggleFav();
-            }}
-          >
-            ★
-          </button>
+          <div className="ts-card-foot-left">
+            <button
+              className={`ts-fav-btn${favActive ? ' on' : ''}`}
+              title="В избранное"
+              onClick={(e) => {
+                e.stopPropagation();
+                onToggleFav();
+              }}
+            >
+              ★
+            </button>
+            <CalendarButton event={event} />
+          </div>
         )}
         <div className="ts-card-foot-right">
           {event.instagram && (

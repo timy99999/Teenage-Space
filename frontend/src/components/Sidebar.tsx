@@ -15,6 +15,7 @@ export function Sidebar() {
   const path = location.pathname;
   const isHome = path === '/';
   const isFav = path === '/favorites';
+  const isCabinet = path.startsWith('/cabinet');
   const isAdminPage = path === '/admin';
   const isAnalyticsPage = path === '/analytics';
   const isBarsPage = path === '/bars';
@@ -47,6 +48,10 @@ export function Sidebar() {
         <button className="ts-nav-item" onClick={() => navigate('/favorites')}>
           {isFav && <span className="ts-nav-dot" />}
           <span>Избранное</span>
+        </button>
+        <button className="ts-nav-item" onClick={() => navigate(session ? '/cabinet' : '/auth')}>
+          {isCabinet && <span className="ts-nav-dot" />}
+          <span>Личный кабинет</span>
         </button>
         {/* временно скрыто: страница голосования
         <button className="ts-nav-item" onClick={() => navigate('/vote')}>

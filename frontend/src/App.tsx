@@ -29,6 +29,10 @@ import {
 const EducationPage = lazy(() => import('./pages/EducationPage').then((m) => ({ default: m.EducationPage })));
 const ArticlePage = lazy(() => import('./pages/ArticlePage').then((m) => ({ default: m.ArticlePage })));
 const EventPage = lazy(() => import('./pages/EventPage').then((m) => ({ default: m.EventPage })));
+const CabinetPage = lazy(() => import('./pages/CabinetPage').then((m) => ({ default: m.CabinetPage })));
+const CabinetCalendarPage = lazy(() =>
+  import('./pages/CabinetCalendarPage').then((m) => ({ default: m.CabinetCalendarPage }))
+);
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
 const ProfilePage = lazy(() => import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage })));
 const EditAccountPage = lazy(() => import('./pages/EditAccountPage').then((m) => ({ default: m.EditAccountPage })));
@@ -172,6 +176,10 @@ export default function App() {
           <Route path="education" element={<EducationIndex />} />
           <Route path="education/:trackId" element={<EducationPage />} />
           <Route path="article/:id" element={<ArticlePage />} />
+          <Route path="cabinet" element={<CabinetPage />}>
+            <Route index element={<Navigate to="/cabinet/calendar" replace />} />
+            <Route path="calendar" element={<CabinetCalendarPage />} />
+          </Route>
           <Route path="profile" element={<ProfilePage />} />
           <Route path="profile/edit" element={<EditAccountPage />} />
           <Route path="profile/interests" element={<InterestsPage />} />

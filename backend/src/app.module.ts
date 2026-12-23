@@ -10,6 +10,7 @@ import { EventsModule } from './events/events.module';
 import { NewsModule } from './news/news.module';
 import { EducationModule } from './education/education.module';
 import { FavoritesModule } from './favorites/favorites.module';
+import { CalendarModule } from './calendar/calendar.module';
 import { RatingsModule } from './ratings/ratings.module';
 import { ProfileModule } from './profile/profile.module';
 import { SubmissionsModule } from './submissions/submissions.module';
@@ -34,6 +35,7 @@ import { RecommendationsModule } from './recommendations/recommendations.module'
     NewsModule,
     EducationModule,
     FavoritesModule,
+    CalendarModule,
     RatingsModule,
     ProfileModule,
     SubmissionsModule,

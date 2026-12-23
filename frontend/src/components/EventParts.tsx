@@ -2,6 +2,7 @@ import type { EventItem } from '../types';
 import { CATS, EVENT_MODES, fmtDate, fmtEventWhen, interestLabel } from '../data/constants';
 import { trackLinkClick, type LinkKind } from '../lib/tracking';
 import { SITE_URL } from './Seo';
+import { CalendarButton } from './CalendarButton';
 import { ShareButton } from './ShareButton';
 
 // Pieces shared by every full view of an event: the modal / permalink page (EventDetails)
@@ -108,7 +109,7 @@ interface EventActionsProps {
   loggedIn: boolean;
 }
 
-/** Favourite, share, register. */
+/** Favourite, share, personal calendar, register. */
 export function EventActions({ event, fav, onToggleFav, loggedIn }: EventActionsProps) {
   return (
     <>
@@ -122,6 +123,7 @@ export function EventActions({ event, fav, onToggleFav, loggedIn }: EventActions
         ★
       </button>
       <ShareButton url={`${SITE_URL}/opportunities/event/${event.id}`} title={event.title} />
+      <CalendarButton event={event} labelled />
       {event.registrationUrl && (
         <a
           href={event.registrationUrl}

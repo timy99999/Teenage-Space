@@ -41,7 +41,8 @@ export function BottomNav() {
   const { session, profile } = useAuth();
   const path = location.pathname;
 
-  const accountActive = path === '/profile' || path === '/settings' || path === '/favorites' || path === '/vote';
+  const accountActive =
+    path === '/profile' || path === '/settings' || path === '/favorites' || path === '/vote' || path.startsWith('/cabinet');
   const avatarLetter = session ? (profile?.username ?? '?').slice(0, 1).toUpperCase() : '?';
 
   return (

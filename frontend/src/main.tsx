@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import App from './App';
 import { AuthProvider } from './contexts/AuthContext';
+import { CalendarProvider } from './contexts/CalendarContext';
 import { UIProvider } from './contexts/UIContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { initExternalAnalytics } from './lib/externalAnalytics';
@@ -36,7 +37,9 @@ createRoot(document.getElementById('root')!).render(
         <BrowserRouter>
           <UIProvider>
             <AuthProvider>
-              <App />
+              <CalendarProvider>
+                <App />
+              </CalendarProvider>
             </AuthProvider>
           </UIProvider>
         </BrowserRouter>
