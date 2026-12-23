@@ -35,7 +35,7 @@ export function InterestPicker({ value, onChange, notify, onNotifyChange }: Inte
       <div className="ts-settings-row ts-interest-notify">
         <span className="label" id="interest-notify-label">
           Присылать подходящие возможности в Telegram
-          <span className="ts-interest-notify-hint">Пишет бот Барс — его нужно привязать в профиле</span>
+          <span className="ts-interest-notify-hint">Пишет бот Барс — его нужно привязать в аккаунте</span>
         </span>
         <button
           type="button"

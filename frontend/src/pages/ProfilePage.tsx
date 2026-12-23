@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useUI } from '../contexts/UIContext';
@@ -6,20 +6,10 @@ import { useSubmissions } from '../hooks/useSubmissions';
 import { api } from '../lib/api';
 import { trackFeature } from '../lib/tracking';
 import { interestLabel } from '../data/constants';
+import { BarsCard } from '../components/BarsCard';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Loader } from '../components/Loader';
 import type { Profile } from '../types';
-
-/** Shape of GET/POST /api/profile/telegram-link — the deep link that hands this
- *  account over to the Telegram agent ("Барс"). */
-interface TelegramLinkStatus {
-  /** false until the bot is configured server-side — the row stays hidden then. */
-  available: boolean;
-  linked: boolean;
-  telegramUsername?: string | null;
-  /** The bot's own @username, used to build a t.me link for already-linked accounts. */
-  botUsername?: string | null;
-}
 
 const STATUS_LABEL: Record<string, string> = {
   pending: 'На проверке',
@@ -42,22 +32,6 @@ export function ProfilePage() {
   const { theme, setTheme } = useUI();
   const { submissions } = useSubmissions();
   const [confirmLogout, setConfirmLogout] = useState(false);
-  const [telegram, setTelegram] = useState<TelegramLinkStatus | null>(null);
-  const [telegramBusy, setTelegramBusy] = useState(false);
-  const [telegramError, setTelegramError] = useState('');
-
-  const loadTelegram = useCallback(async () => {
-    // A missing/misconfigured bot must not break the profile page, so failures here
-    // just leave the row hidden.
-    await api
-      .get<TelegramLinkStatus>('/profile/telegram-link', { noCache: true })
-      .then(setTelegram)
-      .catch(() => setTelegram(null));
-  }, []);
-
-  useEffect(() => {
-    if (session) void loadTelegram();
-  }, [session, loadTelegram]);
 
   if (loading) return <Loader />;
   if (!session) return <Navigate to="/auth" replace />;
@@ -68,31 +42,6 @@ export function ProfilePage() {
     await api.patch<Profile>('/profile', { theme: next }).then(refreshProfile).catch(() => {});
   }
 
-  async function toggleNotif() {
-    if (!profile) return;
-    trackFeature('notifications_toggle', profile.notifOptIn ? 'off' : 'on');
-    await api.patch<Profile>('/profile', { notifOptIn: !profile.notifOptIn }).then(refreshProfile).catch(() => {});
-  }
-
-  async function linkTelegram() {
-    trackFeature('telegram_link_open');
-    setTelegramBusy(true);
-    setTelegramError('');
-    try {
-      const { deepLink } = await api.post<{ deepLink: string }>('/profile/telegram-link');
-      // Opened rather than shown: on mobile this hands straight over to the Telegram app.
-      window.open(deepLink, '_blank', 'noopener');
-    } catch (err) {
-      setTelegramError(err instanceof Error ? err.message : 'Не удалось создать ссылку');
-    } finally {
-      setTelegramBusy(false);
-    }
-  }
-
-  function openBot() {
-    if (telegram?.botUsername) window.open(`https://t.me/${telegram.botUsername}`, '_blank', 'noopener');
-  }
-
   async function onLogout() {
     setConfirmLogout(false);
     // Before signOut, so the event still carries the bearer token and lands
@@ -101,8 +50,6 @@ export function ProfilePage() {
     await signOut();
     navigate('/auth');
   }
-
-  const notifOn = !!profile?.notifOptIn;
 
   return (
     <div className="ts-page">
@@ -184,6 +131,8 @@ export function ProfilePage() {
         </section>
       )}
 
+      {profile && <BarsCard profile={profile} />}
+
       <section className="ts-account-section" id="settings-section">
         <h2 className="ts-account-section-title">Настройки</h2>
         <div className="ts-settings-row">
@@ -197,28 +146,6 @@ export function ProfilePage() {
             </button>
           </div>
         </div>
-        <div className="ts-settings-row">
-          <span className="label">Разрешение на отправку уведомлений</span>
-          <button className={`ts-switch${notifOn ? ' on' : ''}`} onClick={toggleNotif}>
-            <span className="ts-switch-knob" />
-          </button>
-        </div>
-        {telegram?.available && (
-          <div className="ts-settings-row">
-            <span className="label">
-              Telegram-бот Барс
-              {telegram.linked && telegram.telegramUsername ? ` (@${telegram.telegramUsername})` : ''}
-            </span>
-            <button
-              className="open-link"
-              disabled={telegramBusy}
-              onClick={telegram.linked ? openBot : linkTelegram}
-            >
-              {telegram.linked ? 'перейти в бота →' : 'привязать →'}
-            </button>
-          </div>
-        )}
-        {telegramError && <div className="ts-center-note">{telegramError}</div>}
         <div className="ts-settings-row">
           <span className="label">Политика конфиденциальности</span>
           <button className="open-link" onClick={() => navigate('/privacy')}>

@@ -3028,6 +3028,36 @@ img.ts-photo-main {
   font-size: 15px;
   color: var(--ts-muted);
 }
+.ts-bars-card-text,
+.ts-bars-card-steps {
+  max-width: 720px;
+  font-family: 'Open Sans', sans-serif;
+  font-size: 15px;
+  line-height: 1.6;
+}
+.ts-bars-card-text {
+  margin: 0;
+}
+.ts-bars-card-sub {
+  margin: 20px 0 6px;
+  font-family: 'Open Sans', sans-serif;
+  font-weight: 600;
+  font-size: 16px;
+}
+.ts-bars-card-steps {
+  margin: 0 0 22px;
+  padding-left: 22px;
+}
+.ts-bars-card-steps li + li {
+  margin-top: 4px;
+}
+/* keeps the switch beside its two-line label on phones, where rows otherwise wrap */
+.ts-bars-card-auto {
+  flex-wrap: nowrap;
+}
+.ts-bars-card-auto .ts-switch {
+  flex-shrink: 0;
+}
 .ts-interests-back {
   width: 46px;
   height: 46px;
