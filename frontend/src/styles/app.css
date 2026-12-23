@@ -3602,3 +3602,35 @@ img.ts-photo-main {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* ---- "the policy has changed" notice ---- */
+.ts-policy-notice {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  translate: -50% 0;
+  z-index: 110;
+  width: min(500px, calc(100vw - 28px));
+  padding: 18px 22px;
+  border: 1px solid var(--ts-line);
+  border-radius: 18px;
+  background: var(--ts-surface);
+  color: var(--ts-fg);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);
+  font-family: 'Open Sans', sans-serif;
+  font-size: 14.5px;
+  line-height: 1.45;
+  animation: tsIn 0.25s ease;
+}
+.ts-policy-notice .title {
+  font-weight: 700;
+  font-size: 16px;
+}
+.ts-policy-notice p {
+  margin: 6px 0 14px;
+}
+.ts-policy-notice .actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}

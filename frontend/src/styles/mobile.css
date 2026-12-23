@@ -706,4 +706,8 @@
   .ts-cabinet-note {
     margin: 14px 14px 0;
   }
+
+  .ts-policy-notice {
+    bottom: calc(62px + env(safe-area-inset-bottom, 0px) + 12px);
+  }
 }

@@ -10,6 +10,7 @@ import { Toast } from './components/Toast';
 import { EventModal } from './components/EventModal';
 import { NewsModal } from './components/NewsModal';
 import { PolicyGate } from './components/PolicyGate';
+import { PolicyNotice } from './components/PolicyNotice';
 import { Seo } from './components/Seo';
 import { useIsMobile } from './hooks/useIsMobile';
 import { useEducationTracks } from './hooks/useEducation';
@@ -83,6 +84,7 @@ function AppLayout() {
         <NewsModal />
       </ErrorBoundary>
       <PolicyGate />
+      <PolicyNotice />
       <NetTroubleToast />
       <Toast />
       <BottomNav />
