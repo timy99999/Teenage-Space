@@ -19,6 +19,15 @@ function BookIcon() {
   );
 }
 
+function CabinetIcon() {
+  return (
+    <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
+      <path d="M3.5 10h17M8 3v4M16 3v4" />
+    </svg>
+  );
+}
+
 function PublishIcon() {
   return (
     <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -31,7 +40,8 @@ function PublishIcon() {
 const NAV_ITEMS = [
   { key: 'opps', label: 'Возможности', to: '/opportunities', match: (p: string) => p === '/' || p.startsWith('/opportunities'), Icon: SearchIcon },
   { key: 'edu', label: 'Образование', to: '/education', match: (p: string) => p.startsWith('/education') || p.startsWith('/article'), Icon: BookIcon },
-  // 'Новости' временно скрыты
+  // 'Новости' временно скрыты; их место занимает личный кабинет
+  { key: 'cabinet', label: 'Личный кабинет', to: '/cabinet', match: (p: string) => p.startsWith('/cabinet'), Icon: CabinetIcon },
   { key: 'publish', label: 'Опубликовать', to: '/publish', match: (p: string) => p === '/publish', Icon: PublishIcon }
 ];
 
@@ -41,8 +51,7 @@ export function BottomNav() {
   const { session, profile } = useAuth();
   const path = location.pathname;
 
-  const accountActive =
-    path === '/profile' || path === '/settings' || path === '/favorites' || path === '/vote' || path.startsWith('/cabinet');
+  const accountActive = path === '/profile' || path === '/settings' || path === '/favorites' || path === '/vote';
   const avatarLetter = session ? (profile?.username ?? '?').slice(0, 1).toUpperCase() : '?';
 
   return (

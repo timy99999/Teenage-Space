@@ -45,13 +45,13 @@ export function Sidebar() {
       </button>
 
       <nav className="ts-nav">
-        <button className="ts-nav-item" onClick={() => navigate('/favorites')}>
-          {isFav && <span className="ts-nav-dot" />}
-          <span>Избранное</span>
-        </button>
         <button className="ts-nav-item" onClick={() => navigate(session ? '/cabinet' : '/auth')}>
           {isCabinet && <span className="ts-nav-dot" />}
           <span>Личный кабинет</span>
+        </button>
+        <button className="ts-nav-item" onClick={() => navigate('/favorites')}>
+          {isFav && <span className="ts-nav-dot" />}
+          <span>Избранное</span>
         </button>
         {/* временно скрыто: страница голосования
         <button className="ts-nav-item" onClick={() => navigate('/vote')}>

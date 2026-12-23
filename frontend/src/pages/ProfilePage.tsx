@@ -166,10 +166,6 @@ export function ProfilePage() {
       </section>
 
       <div className="ts-account-links">
-        <button className="ts-account-link" onClick={() => navigate('/cabinet')}>
-          <span>Личный кабинет</span>
-          <span className="arrow">→</span>
-        </button>
         <button className="ts-account-link" onClick={() => navigate('/favorites')}>
           <span>Избранное</span>
           <span className="arrow">→</span>
