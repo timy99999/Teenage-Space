@@ -53,6 +53,10 @@
     max-height: 92vh;
     overflow-y: auto;
   }
+  /* .ts-gate-box has enough bottom padding of its own */
+  .ts-modal:not(.ts-gate-box) {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
 
   .ts-bottomnav {
     display: flex;
@@ -61,7 +65,7 @@
     right: 0;
     bottom: 0;
     z-index: 500;
-    height: 62px;
+    height: calc(62px + env(safe-area-inset-bottom, 0px));
     padding: 0 6px env(safe-area-inset-bottom, 0px);
     background: var(--ts-side);
     border-top: 1px solid rgba(255, 255, 255, 0.1);

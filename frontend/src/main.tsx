@@ -8,6 +8,7 @@ import { CalendarProvider } from './contexts/CalendarContext';
 import { UIProvider } from './contexts/UIContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { initExternalAnalytics } from './lib/externalAnalytics';
+import { initInstall } from './lib/install';
 import './styles/theme.css';
 import './styles/app.css';
 import './styles/mobile.css';
@@ -29,6 +30,13 @@ function FatalFallback() {
 }
 
 initExternalAnalytics();
+initInstall();
+
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
+}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

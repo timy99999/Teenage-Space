@@ -12,6 +12,7 @@ import { NewsModal } from './components/NewsModal';
 import { PolicyGate } from './components/PolicyGate';
 import { PolicyNotice } from './components/PolicyNotice';
 import { Seo } from './components/Seo';
+import { UpdateNotice } from './components/UpdateNotice';
 import { useIsMobile } from './hooks/useIsMobile';
 import { useEducationTracks } from './hooks/useEducation';
 import { useTrackPageView } from './hooks/useTrackPageView';
@@ -85,6 +86,7 @@ function AppLayout() {
       </ErrorBoundary>
       <PolicyGate />
       <PolicyNotice />
+      <UpdateNotice />
       <NetTroubleToast />
       <Toast />
       <BottomNav />

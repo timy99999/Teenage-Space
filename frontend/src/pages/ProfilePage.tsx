@@ -8,6 +8,7 @@ import { trackFeature } from '../lib/tracking';
 import { interestLabel } from '../data/constants';
 import { BarsCard } from '../components/BarsCard';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { InstallAppCard } from '../components/InstallAppCard';
 import { Loader } from '../components/Loader';
 import type { Profile } from '../types';
 
@@ -101,6 +102,8 @@ export function ProfilePage() {
           </div>
         </div>
       </section>
+
+      <InstallAppCard />
 
       {profile && (
         <section className="ts-account-section" id="interests">

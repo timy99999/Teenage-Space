@@ -22,6 +22,10 @@ export function UIProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     document.documentElement.dataset.tsTheme = theme;
     localStorage.setItem('ts-theme', theme);
+    // Colours the status bar; the values are --ts-bg of each theme.
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute('content', theme === 'dark' ? '#080808' : '#ffffff');
   }, [theme]);
 
   useEffect(() => {
