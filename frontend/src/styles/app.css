@@ -3116,3 +3116,307 @@ img.ts-photo-main {
 .ts-auth-box.wide {
   max-width: 620px;
 }
+
+/* ---- catalogue calendar ---- */
+.ts-view-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  padding: 8px 16px;
+  border: 1px solid var(--ts-chip-active);
+  border-radius: 10px;
+  background: var(--ts-surface);
+  color: var(--ts-chip-active);
+  font-family: 'Open Sans', sans-serif;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ts-view-toggle:hover {
+  background: var(--ts-chip-active);
+  color: var(--ts-chip-active-fg);
+}
+.ts-calendar {
+  padding: 22px 34px 60px;
+  font-family: 'Open Sans', sans-serif;
+}
+.ts-calendar button {
+  font-family: inherit;
+  cursor: pointer;
+}
+.ts-calendar button:focus-visible,
+.ts-view-toggle:focus-visible {
+  outline: 2px solid var(--ts-violet);
+  outline-offset: 2px;
+  z-index: 3;
+}
+.ts-calendar-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ts-calendar-title {
+  flex: 1;
+  margin: 0;
+  font-family: 'Bryndan Write', 'Comfortaa', sans-serif;
+  font-weight: 700;
+  font-size: 30px;
+  color: var(--ts-blue);
+}
+.ts-calendar-today {
+  padding: 8px 14px;
+  border: none;
+  background: none;
+  color: var(--ts-chip-active);
+  font-size: 14px;
+}
+.ts-calendar-arrow {
+  width: 42px;
+  height: 42px;
+  padding: 0 0 3px;
+  border: 1px solid var(--ts-line);
+  border-radius: 50%;
+  background: var(--ts-surface);
+  color: var(--ts-fg);
+  font-size: 24px;
+  line-height: 1;
+}
+.ts-calendar-arrow:hover {
+  border-color: var(--ts-violet);
+  color: var(--ts-violet);
+}
+.ts-calendar-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 12px 0 14px;
+  font-size: 13px;
+  color: var(--ts-muted);
+}
+.ts-calendar-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ts-calendar-legend .swatch {
+  width: 22px;
+  height: 12px;
+  border: 1.5px solid var(--ts-muted);
+  border-radius: 4px;
+  background: var(--ts-muted);
+}
+.ts-calendar-legend .swatch.outline {
+  background: transparent;
+}
+.ts-calendar .dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--cat);
+}
+.ts-calendar-grid {
+  border: 1px solid var(--ts-line);
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--ts-surface);
+}
+.ts-calendar-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  background: var(--ts-surface2);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ts-muted);
+}
+.ts-calendar-weekdays span {
+  padding: 9px 10px;
+}
+/* The day buttons fill whole columns; titles are laid over them on rows 2-4, and the
+   last row is where a day shows its "+N". */
+.ts-calendar-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-rows: 36px repeat(3, 26px) 22px;
+  border-top: 1px solid var(--ts-line);
+}
+.ts-calendar-day {
+  position: relative;
+  grid-row: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 5px 7px 3px;
+  border: none;
+  background: transparent;
+  color: var(--ts-fg);
+  font-size: 14px;
+}
+.ts-calendar-day + .ts-calendar-day {
+  border-left: 1px solid var(--ts-line);
+}
+.ts-calendar-day:hover {
+  background: var(--ts-surface2);
+}
+.ts-calendar-day.outside {
+  color: var(--ts-muted);
+  background: color-mix(in srgb, var(--ts-surface2) 55%, transparent);
+}
+.ts-calendar-day.selected {
+  box-shadow: inset 0 0 0 2px var(--ts-violet);
+}
+.ts-calendar-day .num {
+  min-width: 26px;
+  height: 26px;
+  border-radius: 13px;
+  line-height: 26px;
+  text-align: center;
+}
+.ts-calendar-day.today .num {
+  background: var(--ts-chip-active);
+  color: var(--ts-chip-active-fg);
+  font-weight: 700;
+}
+.ts-calendar-day .more {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ts-muted);
+}
+.ts-calendar-bar {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  height: 23px;
+  margin: 0 5px;
+  padding: 0 8px;
+  border: 1.5px solid var(--cat);
+  border-radius: 6px;
+  background: var(--cat);
+  color: var(--ts-cat-fg);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: left;
+}
+.ts-calendar-bar.deadline {
+  background: var(--ts-surface);
+  color: var(--cat);
+}
+.ts-calendar-bar.cont-before {
+  margin-left: 0;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+.ts-calendar-bar.cont-after {
+  margin-right: 0;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.ts-calendar-bar svg {
+  flex: none;
+}
+.ts-calendar-bar span,
+.ts-calendar-undated button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ts-calendar-undated {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  font-size: 13.5px;
+}
+.ts-calendar-undated .label {
+  color: var(--ts-muted);
+}
+.ts-calendar-undated button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: min(320px, 100%);
+  padding: 6px 13px;
+  border: 1px solid var(--ts-line);
+  border-radius: 999px;
+  background: var(--ts-surface);
+  color: var(--ts-fg);
+  font-size: 13px;
+}
+.ts-calendar-undated button.active {
+  border-color: var(--cat);
+  box-shadow: inset 0 0 0 1px var(--cat);
+}
+/* both are scroll targets: clear the sticky page header */
+.ts-calendar-details,
+.ts-event-row {
+  scroll-margin-top: 165px;
+}
+.ts-calendar-details {
+  margin-top: 34px;
+}
+.ts-calendar-details-title {
+  margin: 0 0 6px;
+  font-family: 'Bryndan Write', 'Comfortaa', sans-serif;
+  font-weight: 700;
+  font-size: 26px;
+}
+.ts-calendar-none {
+  color: var(--ts-muted);
+}
+.ts-event-row {
+  position: relative;
+  padding: 26px 0 32px 26px;
+}
+.ts-event-row::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 26px;
+  bottom: 32px;
+  width: 5px;
+  border-radius: 3px;
+  background: var(--cat);
+}
+.ts-event-row + .ts-event-row {
+  border-top: 1px solid var(--ts-line);
+}
+.ts-event-row-kicker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--cat);
+}
+.ts-event-row-kicker .note {
+  font-weight: 400;
+  color: var(--ts-muted);
+}
+.ts-event-row-title {
+  margin: 8px 0 0;
+  font-family: 'Bryndan Write', 'Comfortaa', sans-serif;
+  font-weight: 700;
+  font-size: 30px;
+  line-height: 1.18;
+  color: var(--ts-blue);
+  overflow-wrap: anywhere;
+}
+.ts-event-row-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 20px 48px;
+}
+.ts-event-row-cols .ts-modal-fields {
+  align-content: start;
+  margin-top: 18px;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+.ts-event-row-cols .ts-modal-desc {
+  overflow-wrap: anywhere;
+}

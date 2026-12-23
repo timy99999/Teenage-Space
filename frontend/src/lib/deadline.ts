@@ -11,10 +11,14 @@ function dateToUTCDay(y: number, m: number, d: number): number {
   return Date.UTC(y, m - 1, d);
 }
 
-/** Today's calendar date in Bishkek, as a UTC-midnight timestamp. */
+/** Today's calendar date in Bishkek, as YYYY-MM-DD. */
+export function todayInBishkek(): string {
+  return new Date(Date.now() + BISHKEK_UTC_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+/** The same, as a UTC-midnight timestamp. */
 function todayInBishkekUTCDay(): number {
-  const s = new Date(Date.now() + BISHKEK_UTC_OFFSET_MS).toISOString();
-  const m = DATE_RE.exec(s)!;
+  const m = DATE_RE.exec(todayInBishkek())!;
   return dateToUTCDay(+m[1], +m[2], +m[3]);
 }
 

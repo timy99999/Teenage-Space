@@ -11,6 +11,7 @@ import { useUI } from '../contexts/UIContext';
 import { api } from '../lib/api';
 import { CATEGORY_SEO, categoryJsonLd } from '../data/categorySeo';
 import { CATS, EVENT_MODES, NAV_CATS, THEME_FILTERS, TITLES, plural, themesForFilters } from '../data/constants';
+import { EventCalendar } from '../components/EventCalendar';
 import { EventCard } from '../components/EventCard';
 import { NewsCard } from '../components/NewsCard';
 import { Chip } from '../components/Chip';
@@ -114,6 +115,9 @@ export function GridPage({ mode, seo }: { mode: GridMode; seo?: GridSeoOverride 
   const sort: 'new' | 'deadline' = params.get('sort') === 'deadline' ? 'deadline' : 'new';
   // «Рекомендованные»: a personal narrowing on top of every other filter.
   const recommended = isOpps && params.get('rec') === '1';
+  // Calendar instead of cards. In the URL so it survives reloads and category changes;
+  // not a filter, so "Сбросить всё" leaves it alone.
+  const calendarView = isOpps && params.get('view') === 'calendar';
   // Why there is nothing to recommend yet, if so — each needs its own way out.
   const recBlocked: 'login' | 'interests' | null =
     !recommended || authLoading
@@ -546,6 +550,19 @@ export function GridPage({ mode, seo }: { mode: GridMode; seo?: GridSeoOverride 
               Сбросить всё
             </button>
           )}
+          <button className="ts-view-toggle" onClick={() => setSingle('view', calendarView ? null : 'calendar')}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              {calendarView ? (
+                <path d="M4 4h6v7H4zM14 4h6v7h-6zM4 15h6v5H4zM14 15h6v5h-6z" strokeLinejoin="round" />
+              ) : (
+                <>
+                  <rect x="3" y="5" width="18" height="16" rx="2" />
+                  <path d="M3 10h18M8 3v4M16 3v4" />
+                </>
+              )}
+            </svg>
+            {calendarView ? 'Карточки' : 'Календарь'}
+          </button>
         </div>
       )}
 
@@ -722,7 +739,13 @@ export function GridPage({ mode, seo }: { mode: GridMode; seo?: GridSeoOverride 
         </div>
       )}
 
-      {!showInitialLoader && !isEmpty && !isNews && (
+      {!showInitialLoader && !isEmpty && calendarView && (
+        <div style={loading ? { opacity: 0.45, pointerEvents: 'none', transition: 'opacity .15s' } : undefined}>
+          <EventCalendar events={events} category={category} favorites={favorites} onToggleFav={toggle} />
+        </div>
+      )}
+
+      {!showInitialLoader && !isEmpty && !isNews && !calendarView && (
         <div
           className="ts-card-grid"
           /* Dim + lock the grid while a request is in flight so a search never
@@ -784,7 +807,7 @@ export function GridPage({ mode, seo }: { mode: GridMode; seo?: GridSeoOverride 
         />
       )}
 
-      <CardSizeSlider />
+      {!calendarView && <CardSizeSlider />}
     </div>
   );
 }

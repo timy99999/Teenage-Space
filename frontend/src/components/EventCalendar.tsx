@@ -1,0 +1,250 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { EventItem } from '../types';
+import { CATS, MONTHS, MONTHS_NOMINATIVE, categoryColor, plural } from '../data/constants';
+import {
+  calendarEntries,
+  dayParts,
+  entriesOn,
+  isUndated,
+  layoutWeek,
+  monthWeeks,
+  shiftMonth,
+  type EntryKind,
+  type WeekBar,
+  type YearMonth
+} from '../lib/calendar';
+import { todayInBishkek } from '../lib/deadline';
+import { EventRow } from './EventRow';
+
+const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+/** Lines of titles per cell; the rest is summed up as «+N». */
+const MAX_LANES = 3;
+
+type Selection = { day: string } | { undatedId: string };
+
+interface EventCalendarProps {
+  events: EventItem[];
+  /** Category tab the catalogue is on: its colour wins for events with several. */
+  category?: string;
+  favorites: Set<string>;
+  onToggleFav: (id: string) => void;
+}
+
+function ClockIcon() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </svg>
+  );
+}
+
+function dayLabel(day: string): string {
+  const { month, date } = dayParts(day);
+  return `${date} ${MONTHS[month - 1]}`;
+}
+
+function kindsNote(kinds: EntryKind[]): string {
+  if (kinds.length > 1) return 'Дата события и дедлайн регистрации';
+  return kinds[0] === 'deadline' ? 'Дедлайн регистрации' : 'Дата события';
+}
+
+export function EventCalendar({ events, category, favorites, onToggleFav }: EventCalendarProps) {
+  const today = todayInBishkek();
+  const thisMonth: YearMonth = dayParts(today);
+  const [month, setMonth] = useState<YearMonth>(thisMonth);
+  const [selection, setSelection] = useState<Selection | null>(null);
+  // Where to scroll after the next render: the details as a whole or one event in them.
+  // A ref, not state — the click that sets it always changes `scrollTick` too.
+  const scrollTo = useRef<string | null>(null);
+  const [scrollTick, setScrollTick] = useState(0);
+
+  const entries = useMemo(() => calendarEntries(events), [events]);
+  const undated = useMemo(() => events.filter(isUndated), [events]);
+  const weeks = useMemo(() => monthWeeks(month), [month]);
+
+  const colorKey = (e: EventItem) =>
+    category && e.categories.includes(category) ? category : e.categories[0] ?? e.category;
+
+  const visible = entries.filter((e) => e.start <= weeks[weeks.length - 1][6] && e.end >= weeks[0][0]);
+  const visibleCats = CATS.filter((c) => visible.some((e) => colorKey(e.event) === c.key));
+
+  useEffect(() => {
+    if (!scrollTo.current) return;
+    document.getElementById(scrollTo.current)?.scrollIntoView({
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+      block: 'start'
+    });
+    scrollTo.current = null;
+  }, [scrollTick]);
+
+  const select = (next: Selection | null, target: string | null) => {
+    scrollTo.current = target;
+    setSelection(next);
+    setScrollTick((n) => n + 1);
+  };
+
+  const selectedDay = selection && 'day' in selection ? selection.day : null;
+  const undatedId = selection && 'undatedId' in selection ? selection.undatedId : null;
+
+  const toggleDay = (day: string) =>
+    selectedDay === day ? select(null, null) : select({ day }, 'calendar-details');
+
+  const openBar = (bar: WeekBar, week: string[]) => {
+    // A long event is on many days: stay on the chosen one if the bar covers it.
+    const { start, end, event } = bar.entry;
+    const keep = selectedDay && start <= selectedDay && selectedDay <= end;
+    select({ day: keep ? selectedDay : week[bar.from] }, `calendar-event-${event.id}`);
+  };
+
+  const goTo = (next: YearMonth) => {
+    setMonth(next);
+    select(null, null);
+  };
+
+  // One block per event, even if both its date and its deadline fall on this day.
+  const details = new Map<string, { event: EventItem; kinds: EntryKind[] }>();
+  if (selectedDay) {
+    for (const { event, kind } of entriesOn(entries, selectedDay)) {
+      const known = details.get(event.id);
+      if (known) known.kinds.push(kind);
+      else details.set(event.id, { event, kinds: [kind] });
+    }
+  }
+  const undatedEvent = undated.find((e) => e.id === undatedId);
+  if (undatedEvent) details.set(undatedEvent.id, { event: undatedEvent, kinds: [] });
+
+  const isThisMonth = month.year === thisMonth.year && month.month === thisMonth.month;
+
+  return (
+    <div className="ts-calendar">
+      <div className="ts-calendar-head">
+        <h2 className="ts-calendar-title" aria-live="polite">
+          {MONTHS_NOMINATIVE[month.month - 1]} {month.year}
+        </h2>
+        {!isThisMonth && (
+          <button className="ts-calendar-today" onClick={() => goTo(thisMonth)}>
+            Сегодня
+          </button>
+        )}
+        <button className="ts-calendar-arrow" aria-label="Предыдущий месяц" onClick={() => goTo(shiftMonth(month, -1))}>
+          ‹
+        </button>
+        <button className="ts-calendar-arrow" aria-label="Следующий месяц" onClick={() => goTo(shiftMonth(month, 1))}>
+          ›
+        </button>
+      </div>
+
+      <div className="ts-calendar-legend">
+        <span>
+          <i className="swatch" /> дата события
+        </span>
+        <span>
+          <i className="swatch outline" /> <ClockIcon /> дедлайн регистрации
+        </span>
+        {visibleCats.map((c) => (
+          <span key={c.key} style={categoryColor(c.key)}>
+            <i className="dot" /> {c.label}
+          </span>
+        ))}
+      </div>
+
+      <div className="ts-calendar-grid">
+        <div className="ts-calendar-weekdays" aria-hidden="true">
+          {WEEKDAYS.map((d) => (
+            <span key={d}>{d}</span>
+          ))}
+        </div>
+        {weeks.map((week) => {
+          const bars = layoutWeek(week, entries);
+          return (
+            <div className="ts-calendar-week" key={week[0]}>
+              {week.map((day, col) => {
+                const count = entriesOn(entries, day).length;
+                const hidden = bars.filter((b) => b.lane >= MAX_LANES && b.from <= col && col <= b.to).length;
+                const cls = [
+                  'ts-calendar-day',
+                  dayParts(day).month !== month.month ? 'outside' : '',
+                  day === today ? 'today' : '',
+                  day === selectedDay ? 'selected' : ''
+                ]
+                  .filter(Boolean)
+                  .join(' ');
+                return (
+                  <button
+                    key={day}
+                    className={cls}
+                    style={{ gridColumn: col + 1 }}
+                    aria-pressed={day === selectedDay}
+                    aria-current={day === today ? 'date' : undefined}
+                    aria-label={`${dayLabel(day)}, ${count ? plural(count, 'запись', 'записи', 'записей') : 'нет событий'}`}
+                    onClick={() => toggleDay(day)}
+                  >
+                    <span className="num">{dayParts(day).date}</span>
+                    {hidden > 0 && <span className="more">+{hidden}</span>}
+                  </button>
+                );
+              })}
+              {bars
+                .filter((b) => b.lane < MAX_LANES)
+                .map((b) => (
+                  <button
+                    key={`${b.entry.event.id}-${b.entry.kind}`}
+                    className={[
+                      'ts-calendar-bar',
+                      b.entry.kind,
+                      b.continuesBefore ? 'cont-before' : '',
+                      b.continuesAfter ? 'cont-after' : ''
+                    ]
+                      .filter(Boolean)
+                      .join(' ')}
+                    style={{ ...categoryColor(colorKey(b.entry.event)), gridColumn: `${b.from + 1} / ${b.to + 2}`, gridRow: b.lane + 2 }}
+                    title={`${b.entry.event.title.trim()} — ${kindsNote([b.entry.kind]).toLowerCase()}`}
+                    onClick={() => openBar(b, week)}
+                  >
+                    {b.entry.kind === 'deadline' && <ClockIcon />}
+                    <span>{b.entry.event.title.trim()}</span>
+                  </button>
+                ))}
+            </div>
+          );
+        })}
+      </div>
+
+      {undated.length > 0 && (
+        <div className="ts-calendar-undated">
+          <span className="label">Без даты:</span>
+          {undated.map((e) => (
+            <button
+              key={e.id}
+              className={e.id === undatedId ? 'active' : ''}
+              style={categoryColor(colorKey(e))}
+              aria-pressed={e.id === undatedId}
+              onClick={() => (e.id === undatedId ? select(null, null) : select({ undatedId: e.id }, 'calendar-details'))}
+            >
+              <i className="dot" />
+              <span>{e.title.trim()}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {selection && (
+        <section className="ts-calendar-details" id="calendar-details" aria-live="polite">
+          <h2 className="ts-calendar-details-title">{selectedDay ? dayLabel(selectedDay) : 'Без даты'}</h2>
+          {[...details.values()].map(({ event, kinds }) => (
+            <EventRow
+              key={event.id}
+              event={event}
+              note={kinds.length ? kindsNote(kinds) : undefined}
+              colorKey={colorKey(event)}
+              fav={favorites.has(event.id)}
+              onToggleFav={() => onToggleFav(event.id)}
+            />
+          ))}
+          {details.size === 0 && <p className="ts-calendar-none">В этот день ничего нет</p>}
+        </section>
+      )}
+    </div>
+  );
+}

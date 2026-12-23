@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import type { CategoryDef, EventMode } from '../types';
 
 export const CATS: CategoryDef[] = [
@@ -11,6 +12,12 @@ export const CATS: CategoryDef[] = [
   { key: 'internship', label: 'Стажировки' },
   { key: 'other', label: 'Другое' }
 ];
+
+/** Sets --cat to the category's colour (tokens --ts-cat-* in theme.css) for a subtree. */
+export function categoryColor(key: string): CSSProperties {
+  const known = CATS.some((c) => c.key === key) ? key : 'other';
+  return { '--cat': `var(--ts-cat-${known})` } as CSSProperties;
+}
 
 // "Другое" не отображается как своя вкладка/фильтр — такие мероприятия видны только в общей сетке.
 export const NAV_CATS: CategoryDef[] = CATS.filter((c) => c.key !== 'other');
@@ -80,6 +87,11 @@ export const CATN: Record<string, string> = {
 export const MONTHS = [
   'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
   'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'
+];
+
+export const MONTHS_NOMINATIVE = [
+  'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
+  'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'
 ];
 
 export const TITLES: Record<string, string> = {

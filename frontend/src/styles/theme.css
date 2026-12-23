@@ -27,6 +27,17 @@
   --ts-grey-fg-dim: rgba(255, 255, 255, 0.75);
   --ts-grey-line: rgba(255, 255, 255, 0.4);
   --ts-grey-on: #ffffff;
+  /* event category colours; -fg is the text on top of them (AA) */
+  --ts-cat-volunteering: #15803d;
+  --ts-cat-social: #0f766e;
+  --ts-cat-eduevent: #1d4ed8;
+  --ts-cat-contest: #c2410c;
+  --ts-cat-hackathon: #7c3aed;
+  --ts-cat-olympiad: #991b1b;
+  --ts-cat-summer: #a16207;
+  --ts-cat-internship: #c026d3;
+  --ts-cat-other: #52525b;
+  --ts-cat-fg: #ffffff;
   --ts-card: 300px;
   /* Fill behind post photos that don't fill the 3:4 slot — brand blue of the top bar,
      with a soft diagonal shade so it doesn't read as a flat block. */
@@ -56,6 +67,16 @@
   --ts-grey-fg-dim: rgba(255, 255, 255, 0.75);
   --ts-grey-line: rgba(255, 255, 255, 0.4);
   --ts-grey-on: #ffffff;
+  --ts-cat-volunteering: #4ade80;
+  --ts-cat-social: #2dd4bf;
+  --ts-cat-eduevent: #60a5fa;
+  --ts-cat-contest: #fb923c;
+  --ts-cat-hackathon: #a78bfa;
+  --ts-cat-olympiad: #f87171;
+  --ts-cat-summer: #facc15;
+  --ts-cat-internship: #e879f9;
+  --ts-cat-other: #a1a1aa;
+  --ts-cat-fg: #141414;
 }
 
 :root[data-ts-theme='dark'] .ts-grid-page {

@@ -612,4 +612,70 @@
   .ts-edit-event-body .ts-field-label {
     font-size: 14.5px;
   }
+
+  /* ---- catalogue calendar: coloured marks in the cells, titles only below ---- */
+  .ts-calendar {
+    padding: 16px 14px calc(90px + 62px + env(safe-area-inset-bottom, 0px));
+  }
+  .ts-calendar-title {
+    font-size: 19px;
+    white-space: nowrap;
+  }
+  .ts-calendar-today {
+    padding: 8px 4px;
+  }
+  .ts-calendar-legend {
+    gap: 5px 12px;
+    font-size: 12px;
+  }
+  .ts-calendar-grid {
+    border-radius: 14px;
+  }
+  .ts-calendar-weekdays span {
+    padding: 7px 0;
+    text-align: center;
+  }
+  .ts-calendar-week {
+    grid-template-rows: 34px repeat(3, 10px) 16px;
+  }
+  .ts-calendar-day {
+    align-items: center;
+    padding: 4px 0 0;
+  }
+  .ts-calendar-day .more {
+    font-size: 10.5px;
+  }
+  .ts-calendar-bar {
+    height: 7px;
+    margin: 0 6px;
+    padding: 0;
+    border-radius: 4px;
+    /* the whole cell is the tap target */
+    pointer-events: none;
+  }
+  .ts-calendar-bar > * {
+    display: none;
+  }
+  .ts-calendar-details,
+  .ts-event-row {
+    scroll-margin-top: 125px;
+  }
+  .ts-event-row {
+    padding: 20px 0 26px 16px;
+  }
+  .ts-event-row::before {
+    top: 20px;
+    bottom: 26px;
+    width: 4px;
+  }
+  .ts-event-row-title {
+    font-size: 22px;
+  }
+  .ts-event-row-cols {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .ts-event-row-cols .ts-modal-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
