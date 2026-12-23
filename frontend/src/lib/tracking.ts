@@ -14,6 +14,7 @@ export type FeatureKey =
   | 'favorite_remove'
   | 'calendar_add'
   | 'calendar_remove'
+  | 'calendar_own_add'
   | 'rating_submit'
   | 'share_click'
   | 'search_query'

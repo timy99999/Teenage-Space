@@ -443,3 +443,16 @@ export interface PostFormValue {
   instagram: string;
   telegram: string;
 }
+
+/** An entry the user wrote into their own calendar. */
+export interface PersonalEvent {
+  id: string;
+  /** YYYY-MM-DD */
+  day: string;
+  /** HH:MM */
+  time: string | null;
+  title: string;
+  description: string;
+  /** #rrggbb, any the user picked */
+  color: string;
+}

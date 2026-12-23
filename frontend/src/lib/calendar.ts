@@ -1,16 +1,18 @@
-import type { EventItem } from '../types';
+import type { EventItem, PersonalEvent } from '../types';
 
 // Calendar days are plain 'YYYY-MM-DD' strings throughout: they sort and compare as text,
 // and never pass through a local-time Date, which would shift the day in other time zones.
 
 export type EntryKind = 'date' | 'deadline';
 
-export interface CalendarEntry {
-  event: EventItem;
-  kind: EntryKind;
+interface EntrySpan {
   start: string;
   end: string;
 }
+export type CalendarEntry = EntrySpan &
+  ({ kind: EntryKind; event: EventItem } | { kind: 'own'; event: PersonalEvent });
+
+const KIND_ORDER = { own: 0, date: 1, deadline: 2 };
 
 /** The part of an entry that falls inside one week row. */
 export interface WeekBar {
@@ -61,9 +63,13 @@ export function monthWeeks({ year, month }: YearMonth): string[][] {
   );
 }
 
-/** Up to two entries per event: when it happens and when registration closes. */
-export function calendarEntries(events: EventItem[]): CalendarEntry[] {
-  const entries = events.flatMap((event) => {
+/** Up to two entries per event, when it happens and when registration closes, plus the
+ *  user's own entries. */
+export function calendarEntries(events: EventItem[], own: PersonalEvent[] = []): CalendarEntry[] {
+  const entries: CalendarEntry[] = own
+    .map((event) => ({ event, kind: 'own' as const, start: event.day, end: event.day }))
+    .sort((a, b) => (a.event.time ?? '').localeCompare(b.event.time ?? ''));
+  const fromCatalogue = events.flatMap((event) => {
     const out: CalendarEntry[] = [];
     const start = toDay(event.eventDate);
     if (start) {
@@ -74,10 +80,12 @@ export function calendarEntries(events: EventItem[]): CalendarEntry[] {
     if (deadline) out.push({ event, kind: 'deadline', start: deadline, end: deadline });
     return out;
   });
-  // Within a day: longer entries first, so a multi-day bar keeps the top line, then
-  // event dates before deadlines, so it is a deadline that ends up behind "+N".
-  return entries.sort(
-    (a, b) => a.start.localeCompare(b.start) || b.end.localeCompare(a.end) || a.kind.localeCompare(b.kind)
+  // Within a day: longer entries first, so a multi-day bar keeps the top line, then the
+  // user's own (already by time) and event dates before deadlines, so it is a deadline
+  // that ends up behind "+N".
+  return [...entries, ...fromCatalogue].sort(
+    (a, b) =>
+      a.start.localeCompare(b.start) || b.end.localeCompare(a.end) || KIND_ORDER[a.kind] - KIND_ORDER[b.kind]
   );
 }
 

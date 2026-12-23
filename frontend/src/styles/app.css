@@ -3507,3 +3507,98 @@ img.ts-photo-main {
 .ts-cabinet .ts-event-row {
   scroll-margin-top: 95px;
 }
+/* the user's own entries: any colour, so an edge keeps one close to the page visible */
+.ts-calendar-bar.own {
+  border-color: rgba(128, 128, 128, 0.45);
+}
+.ts-calendar-details-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.ts-calendar-add {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 999px;
+  background: #7c3aed;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+}
+.ts-calendar-add:hover {
+  background: #6d28d9;
+}
+.ts-own-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 760px;
+  margin: 16px 0 20px;
+  padding: 20px 22px;
+  border: 1px solid var(--ts-line);
+  border-radius: 16px;
+}
+:root[data-ts-theme='dark'] .ts-own-form input {
+  color-scheme: dark;
+}
+.ts-own-form .ts-field-label {
+  display: block;
+}
+.ts-own-form-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.ts-own-form-row .grow {
+  flex: 1 1 220px;
+}
+.ts-own-form-actions,
+.ts-own-colors {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.ts-own-color {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+}
+.ts-own-color.on {
+  box-shadow: 0 0 0 2px var(--ts-bg), 0 0 0 4px var(--ts-fg);
+}
+.ts-own-color-any {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 14px 3px 5px;
+  border: 1px solid var(--ts-line);
+  border-radius: 999px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.ts-own-color-any.on {
+  border-color: var(--ts-fg);
+}
+.ts-own-color-any input {
+  width: 34px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+.ts-event-row.own::before {
+  box-shadow: 0 0 0 1px rgba(128, 128, 128, 0.45);
+}
+.ts-event-row.own .ts-event-row-kicker {
+  color: var(--ts-muted);
+}
+.ts-event-row.own .ts-modal-desc {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

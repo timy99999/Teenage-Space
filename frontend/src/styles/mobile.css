@@ -697,6 +697,12 @@
     padding: 9px 20px;
     font-size: 15px;
   }
+  .ts-calendar-add .long {
+    display: none;
+  }
+  .ts-own-form {
+    padding: 16px 14px;
+  }
   .ts-cabinet-note {
     margin: 14px 14px 0;
   }

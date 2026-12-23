@@ -19,6 +19,17 @@ export function categoryColor(key: string): CSSProperties {
   return { '--cat': `var(--ts-cat-${known})` } as CSSProperties;
 }
 
+/** The same for a colour the user picked: any is allowed, so the text on top of it is
+ *  whichever of black and white contrasts more (always at least 4.5:1). */
+export function customColor(hex: string): CSSProperties {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return { '--cat': hex, '--ts-cat-fg': luminance > 0.179 ? '#000000' : '#ffffff' } as CSSProperties;
+}
+
 // "Другое" не отображается как своя вкладка/фильтр — такие мероприятия видны только в общей сетке.
 export const NAV_CATS: CategoryDef[] = CATS.filter((c) => c.key !== 'other');
 

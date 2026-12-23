@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { EventItem } from '../types';
-import { CATS, MONTHS, MONTHS_NOMINATIVE, categoryColor, plural } from '../data/constants';
+import type { EventItem, PersonalEvent } from '../types';
+import { CATS, MONTHS, MONTHS_NOMINATIVE, categoryColor, customColor, plural } from '../data/constants';
 import {
   calendarEntries,
   dayParts,
@@ -9,12 +9,15 @@ import {
   layoutWeek,
   monthWeeks,
   shiftMonth,
+  type CalendarEntry,
   type EntryKind,
   type WeekBar,
   type YearMonth
 } from '../lib/calendar';
 import { todayInBishkek } from '../lib/deadline';
 import { EventRow } from './EventRow';
+import { PersonalEventForm } from './PersonalEventForm';
+import { PersonalEventRow } from './PersonalEventRow';
 
 const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 /** Lines of titles per cell; the rest is summed up as «+N». */
@@ -28,6 +31,12 @@ interface EventCalendarProps {
   category?: string;
   favorites: Set<string>;
   onToggleFav: (id: string) => void;
+  /** Personal calendar only: the user's own entries and the means to edit them. */
+  personal?: {
+    own: PersonalEvent[];
+    save: (event: Omit<PersonalEvent, 'id'> & { id?: string }) => Promise<void>;
+    remove: (id: string) => Promise<void>;
+  };
 }
 
 function ClockIcon() {
@@ -49,25 +58,32 @@ function kindsNote(kinds: EntryKind[]): string {
   return kinds[0] === 'deadline' ? 'Дедлайн регистрации' : 'Дата события';
 }
 
-export function EventCalendar({ events, category, favorites, onToggleFav }: EventCalendarProps) {
+export function EventCalendar({ events, category, favorites, onToggleFav, personal }: EventCalendarProps) {
   const today = todayInBishkek();
   const thisMonth: YearMonth = dayParts(today);
   const [month, setMonth] = useState<YearMonth>(thisMonth);
-  const [selection, setSelection] = useState<Selection | null>(null);
+  const [selection, setSelection] = useState<Selection | null>(personal ? { day: today } : null);
+  // 'new' or the id of the own entry being edited.
+  const [editing, setEditing] = useState<string | null>(null);
   // Where to scroll after the next render: the details as a whole or one event in them.
   // A ref, not state — the click that sets it always changes `scrollTick` too.
   const scrollTo = useRef<string | null>(null);
   const [scrollTick, setScrollTick] = useState(0);
 
-  const entries = useMemo(() => calendarEntries(events), [events]);
+  const entries = useMemo(() => calendarEntries(events, personal?.own), [events, personal?.own]);
   const undated = useMemo(() => events.filter(isUndated), [events]);
   const weeks = useMemo(() => monthWeeks(month), [month]);
 
   const colorKey = (e: EventItem) =>
     category && e.categories.includes(category) ? category : e.categories[0] ?? e.category;
 
+  const entryStyle = (e: CalendarEntry) =>
+    e.kind === 'own' ? customColor(e.event.color) : categoryColor(colorKey(e.event));
+  const entryTitle = (e: CalendarEntry) =>
+    e.kind === 'own' && e.event.time ? `${e.event.time} ${e.event.title}` : e.event.title.trim();
+
   const visible = entries.filter((e) => e.start <= weeks[weeks.length - 1][6] && e.end >= weeks[0][0]);
-  const visibleCats = CATS.filter((c) => visible.some((e) => colorKey(e.event) === c.key));
+  const visibleCats = CATS.filter((c) => visible.some((e) => e.kind !== 'own' && colorKey(e.event) === c.key));
 
   useEffect(() => {
     if (!scrollTo.current) return;
@@ -81,6 +97,7 @@ export function EventCalendar({ events, category, favorites, onToggleFav }: Even
   const select = (next: Selection | null, target: string | null) => {
     scrollTo.current = target;
     setSelection(next);
+    setEditing(null);
     setScrollTick((n) => n + 1);
   };
 
@@ -104,8 +121,14 @@ export function EventCalendar({ events, category, favorites, onToggleFav }: Even
 
   // One block per event, even if both its date and its deadline fall on this day.
   const details = new Map<string, { event: EventItem; kinds: EntryKind[] }>();
+  const ownDetails: PersonalEvent[] = [];
   if (selectedDay) {
-    for (const { event, kind } of entriesOn(entries, selectedDay)) {
+    for (const entry of entriesOn(entries, selectedDay)) {
+      if (entry.kind === 'own') {
+        ownDetails.push(entry.event);
+        continue;
+      }
+      const { event, kind } = entry;
       const known = details.get(event.id);
       if (known) known.kinds.push(kind);
       else details.set(event.id, { event, kinds: [kind] });
@@ -113,6 +136,9 @@ export function EventCalendar({ events, category, favorites, onToggleFav }: Even
   }
   const undatedEvent = undated.find((e) => e.id === undatedId);
   if (undatedEvent) details.set(undatedEvent.id, { event: undatedEvent, kinds: [] });
+
+  // Entries of a finished month are deleted, so nothing can be added there.
+  const canAdd = !!personal && !!selectedDay && selectedDay.slice(0, 7) >= today.slice(0, 7);
 
   const isThisMonth = month.year === thisMonth.year && month.month === thisMonth.month;
 
@@ -198,12 +224,16 @@ export function EventCalendar({ events, category, favorites, onToggleFav }: Even
                     ]
                       .filter(Boolean)
                       .join(' ')}
-                    style={{ ...categoryColor(colorKey(b.entry.event)), gridColumn: `${b.from + 1} / ${b.to + 2}`, gridRow: b.lane + 2 }}
-                    title={`${b.entry.event.title.trim()} — ${kindsNote([b.entry.kind]).toLowerCase()}`}
+                    style={{ ...entryStyle(b.entry), gridColumn: `${b.from + 1} / ${b.to + 2}`, gridRow: b.lane + 2 }}
+                    title={
+                      b.entry.kind === 'own'
+                        ? entryTitle(b.entry)
+                        : `${entryTitle(b.entry)} — ${kindsNote([b.entry.kind]).toLowerCase()}`
+                    }
                     onClick={() => openBar(b, week)}
                   >
                     {b.entry.kind === 'deadline' && <ClockIcon />}
-                    <span>{b.entry.event.title.trim()}</span>
+                    <span>{entryTitle(b.entry)}</span>
                   </button>
                 ))}
             </div>
@@ -231,7 +261,36 @@ export function EventCalendar({ events, category, favorites, onToggleFav }: Even
 
       {selection && (
         <section className="ts-calendar-details" id="calendar-details" aria-live="polite">
-          <h2 className="ts-calendar-details-title">{selectedDay ? dayLabel(selectedDay) : 'Без даты'}</h2>
+          <div className="ts-calendar-details-head">
+            <h2 className="ts-calendar-details-title">{selectedDay ? dayLabel(selectedDay) : 'Без даты'}</h2>
+            {canAdd && editing !== 'new' && (
+              <button className="ts-calendar-add" aria-label="Добавить мероприятие" onClick={() => setEditing('new')}>
+                + Добавить<span className="long"> мероприятие</span>
+              </button>
+            )}
+          </div>
+          {personal && canAdd && editing === 'new' && (
+            <PersonalEventForm key={selectedDay} day={selectedDay!} onSave={personal.save} onClose={() => setEditing(null)} />
+          )}
+          {personal &&
+            ownDetails.map((event) =>
+              editing === event.id ? (
+                <PersonalEventForm
+                  key={event.id}
+                  day={event.day}
+                  initial={event}
+                  onSave={personal.save}
+                  onClose={() => setEditing(null)}
+                />
+              ) : (
+                <PersonalEventRow
+                  key={event.id}
+                  event={event}
+                  onEdit={() => setEditing(event.id)}
+                  onRemove={() => personal.remove(event.id)}
+                />
+              )
+            )}
           {[...details.values()].map(({ event, kinds }) => (
             <EventRow
               key={event.id}
@@ -242,7 +301,7 @@ export function EventCalendar({ events, category, favorites, onToggleFav }: Even
               onToggleFav={() => onToggleFav(event.id)}
             />
           ))}
-          {details.size === 0 && <p className="ts-calendar-none">В этот день ничего нет</p>}
+          {details.size === 0 && ownDetails.length === 0 && editing !== 'new' && <p className="ts-calendar-none">В этот день ничего нет</p>}
         </section>
       )}
     </div>

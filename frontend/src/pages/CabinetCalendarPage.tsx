@@ -3,32 +3,38 @@ import { EventCalendar } from '../components/EventCalendar';
 import { Loader } from '../components/Loader';
 import { useCalendar } from '../contexts/CalendarContext';
 import { useFavorites } from '../hooks/useFavorites';
+import { usePersonalEvents } from '../hooks/usePersonalEvents';
 
-/** The catalogue's calendar, holding only the events the user has added. */
+/** The catalogue's calendar, holding only the events the user has added and their own. */
 export function CabinetCalendarPage() {
   const { events, loading, error, reload } = useCalendar();
   const { favorites, toggle } = useFavorites();
+  const personal = usePersonalEvents();
 
   if (loading && events.length === 0) return <Loader />;
 
   return (
     <>
-      {error ? (
+      {error || personal.error ? (
         <div className="ts-cabinet-note" role="alert">
           Не удалось загрузить календарь.{' '}
-          <button className="ts-btn-outline small" onClick={reload}>
+          <button className="ts-btn-outline small" onClick={() => {
+              reload();
+              personal.reload();
+            }}>
             Повторить
           </button>
         </div>
       ) : (
-        events.length === 0 && (
+        events.length === 0 &&
+        personal.own.length === 0 && (
           <div className="ts-cabinet-note">
             Здесь будут мероприятия, на которые вы собираетесь. Нажмите «Добавить в календарь» в разделе{' '}
-            <Link to="/opportunities">Возможности</Link>.
+            <Link to="/opportunities">Возможности</Link> или выберите день и добавьте своё.
           </div>
         )
       )}
-      <EventCalendar events={events} favorites={favorites} onToggleFav={toggle} />
+      <EventCalendar events={events} favorites={favorites} onToggleFav={toggle} personal={personal} />
     </>
   );
 }
