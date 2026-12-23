@@ -21,6 +21,7 @@ import { HealthModule } from './health/health.module';
 import { BotModule } from './bot/bot.module';
 import { BarsModule } from './bars/bars.module';
 import { SeoModule } from './seo/seo.module';
+import { PushModule } from './push/push.module';
 import { RecommendationsModule } from './recommendations/recommendations.module';
 
 @Module({
@@ -46,6 +47,7 @@ import { RecommendationsModule } from './recommendations/recommendations.module'
     BotModule,
     BarsModule,
     RecommendationsModule,
+    PushModule,
     SeoModule
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }]

@@ -4,8 +4,8 @@ import { useAuth } from '../contexts/AuthContext';
 
 /** When the policy last changed. Bump it, together with the date and `CHANGES`, on every
  *  edit users should hear about. */
-const POLICY_UPDATED_AT = '2026-12-23T14:30:00Z';
-const CHANGES = 'Мы описали, какие данные хранит личный кабинет и как считаем использование его функций.';
+const POLICY_UPDATED_AT = '2026-12-23T15:32:00Z';
+const CHANGES = 'Мы описали, какие данные нужны для push-уведомлений и как они доставляются. Уведомления включаются только по вашему желанию.';
 
 const SEEN_KEY = 'ts-policy-seen';
 

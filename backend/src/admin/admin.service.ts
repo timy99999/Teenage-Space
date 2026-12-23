@@ -2,6 +2,7 @@ import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import type { Cache } from 'cache-manager';
 import { randomUUID } from 'crypto';
+import { PushService } from '../push/push.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import {
   EducationTrackRow,
@@ -41,7 +42,8 @@ function deriveShortDesc(description: string): string {
 export class AdminService {
   constructor(
     private readonly supabase: SupabaseService,
-    @Inject(CACHE_MANAGER) private readonly cache: Cache
+    @Inject(CACHE_MANAGER) private readonly cache: Cache,
+    private readonly push: PushService
   ) {}
 
   async listSubmissions(status?: string) {
@@ -161,7 +163,7 @@ export class AdminService {
   async publishSubmission(id: string, dto: CreateEventDto, publishedBy: string) {
     const { data: submission, error: subError } = await this.supabase.client
       .from('submissions')
-      .select('id')
+      .select('id, user_id, title')
       .eq('id', id)
       .maybeSingle();
     if (subError) throw subError;
@@ -175,6 +177,7 @@ export class AdminService {
       .eq('id', id);
     if (updateError) throw updateError;
 
+    await this.push.submissionDecided({ ...submission, title: event.title }, event.id);
     return event;
   }
 
@@ -417,6 +420,7 @@ export class AdminService {
       .select('*')
       .single();
     if (error) throw error;
+    await this.push.submissionDecided(data, null);
     return mapSubmissionAdmin(data as SubmissionAdminRow);
   }
 

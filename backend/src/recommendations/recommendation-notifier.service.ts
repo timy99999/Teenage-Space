@@ -2,7 +2,8 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { SupabaseService } from '../supabase/supabase.service';
 import { EventRow, mapEvent } from '../common/mappers';
-import { BISHKEK_UTC_OFFSET_MS, todayInBishkek } from '../common/bishkek';
+import { todayInBishkek } from '../common/bishkek';
+import { nextSendTime } from '../common/quiet-hours';
 import { ageFrom, matchEvent, RecommendationProfile } from './matcher';
 
 // Time for an admin to fix a typo or add the themes before anyone is messaged.
@@ -10,21 +11,9 @@ const SETTLE_MS = 10 * 60 * 1000;
 const EVENTS_PER_RUN = 20;
 // Keeps the .in() filter well inside URL length limits.
 const RECIPIENTS_PAGE = 200;
-const QUIET_FROM_HOUR = 22;
-const QUIET_UNTIL_HOUR = 9;
 
 interface Recipient extends RecommendationProfile {
   chatId: number;
-}
-
-/** Now, or 09:00 Bishkek if it is currently night there. */
-export function nextSendTime(now = Date.now()): Date {
-  const local = new Date(now + BISHKEK_UTC_OFFSET_MS);
-  const hour = local.getUTCHours();
-  if (hour >= QUIET_UNTIL_HOUR && hour < QUIET_FROM_HOUR) return new Date(now);
-  if (hour >= QUIET_FROM_HOUR) local.setUTCDate(local.getUTCDate() + 1);
-  local.setUTCHours(QUIET_UNTIL_HOUR, 0, 0, 0);
-  return new Date(local.getTime() - BISHKEK_UTC_OFFSET_MS);
 }
 
 /**

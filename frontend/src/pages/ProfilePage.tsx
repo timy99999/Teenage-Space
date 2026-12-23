@@ -9,6 +9,7 @@ import { interestLabel } from '../data/constants';
 import { BarsCard } from '../components/BarsCard';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { InstallAppCard } from '../components/InstallAppCard';
+import { PushCard } from '../components/PushCard';
 import { Loader } from '../components/Loader';
 import type { Profile } from '../types';
 
@@ -104,6 +105,7 @@ export function ProfilePage() {
       </section>
 
       <InstallAppCard />
+      <PushCard />
 
       {profile && (
         <section className="ts-account-section" id="interests">

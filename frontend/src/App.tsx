@@ -16,6 +16,7 @@ import { UpdateNotice } from './components/UpdateNotice';
 import { useIsMobile } from './hooks/useIsMobile';
 import { useEducationTracks } from './hooks/useEducation';
 import { useTrackPageView } from './hooks/useTrackPageView';
+import { useNotificationClicks } from './hooks/useNotificationClicks';
 import { useHeartbeat } from './hooks/useHeartbeat';
 import { useAuth } from './contexts/AuthContext';
 import { HomePage } from './pages/HomePage';
@@ -156,6 +157,7 @@ function EducationIndex() {
 
 export default function App() {
   const { banInfo } = useAuth();
+  useNotificationClicks();
 
   // No top-level wait on auth here: that would block every public page (home,
   // catalog, event/news detail) behind a Supabase session round-trip. Pages that

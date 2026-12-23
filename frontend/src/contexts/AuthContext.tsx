@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import { api } from '../lib/api';
+import { disablePush } from '../lib/push';
 import type { AdminPermKey, BanInfo, Profile } from '../types';
 
 interface AuthContextValue {
@@ -64,7 +65,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(data.session);
       setLoading(false);
     });
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
+      // Also covers a session that ended by itself; see signOut.
+      if (event === 'SIGNED_OUT') disablePush().catch(() => {});
       setSession(s);
     });
     return () => sub.subscription.unsubscribe();
@@ -76,6 +79,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [session?.user?.id]);
 
   async function signOut() {
+    // The next person to use this device must not get this account's notifications. Before
+    // the sign-out, while requests are still authorised; a stuck network can't block it.
+    await Promise.race([disablePush().catch(() => {}), new Promise((r) => setTimeout(r, 3000))]);
     await supabase.auth.signOut();
     setProfile(null);
     setBanInfo(null);
