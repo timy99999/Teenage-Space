@@ -1,15 +1,18 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { supabase } from '../lib/supabase';
 
 /** When the policy last changed. Bump it, together with the date and `CHANGES`, on every
  *  edit users should hear about. */
 const POLICY_UPDATED_AT = '2026-12-23T15:32:00Z';
 const CHANGES = 'Мы описали, какие данные нужны для push-уведомлений и как они доставляются. Уведомления включаются только по вашему желанию.';
 
+/** In the account's metadata, so that other devices know too. */
+const SEEN_FIELD = 'policy_seen';
 const SEEN_KEY = 'ts-policy-seen';
 
-function wasSeen(userId: string): boolean {
+function wasSeenHere(userId: string): boolean {
   try {
     return localStorage.getItem(`${SEEN_KEY}:${userId}`) === POLICY_UPDATED_AT;
   } catch {
@@ -17,26 +20,50 @@ function wasSeen(userId: string): boolean {
   }
 }
 
-/** Tells people who accepted an earlier version of the policy that it has changed: until
- *  they respond, once per browser. Those who never accepted one get PolicyGate instead. */
+function markSeen(userId: string) {
+  try {
+    localStorage.setItem(`${SEEN_KEY}:${userId}`, POLICY_UPDATED_AT);
+  } catch {
+    // storage blocked
+  }
+  supabase.auth.updateUser({ data: { [SEEN_FIELD]: POLICY_UPDATED_AT } }).catch(() => {});
+}
+
+/** Tells people who accepted an earlier version of the policy that it has changed: once per
+ *  account, counted when it appears, whether or not they respond. Those who never accepted
+ *  one get PolicyGate instead. */
 export function PolicyNotice() {
   const { session, profile } = useAuth();
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  // Also covers browsers without storage: at least it stays closed until a reload.
-  const [closed, setClosed] = useState(false);
+  const [shownTo, setShownTo] = useState<string | null>(null);
+  const checked = useRef<string | null>(null);
 
-  if (closed || !session || !profile?.policyAcceptedAt || pathname === '/privacy') return null;
-  if (new Date(profile.policyAcceptedAt) >= new Date(POLICY_UPDATED_AT) || wasSeen(profile.id)) return null;
+  const userId = session && profile ? profile.id : null;
+  const outdated =
+    !!profile?.policyAcceptedAt && new Date(profile.policyAcceptedAt) < new Date(POLICY_UPDATED_AT);
+  const onPolicyPage = pathname === '/privacy';
 
-  const close = () => {
-    try {
-      localStorage.setItem(`${SEEN_KEY}:${profile.id}`, POLICY_UPDATED_AT);
-    } catch {
-      // storage blocked
-    }
-    setClosed(true);
-  };
+  useEffect(() => {
+    if (!userId || !outdated || onPolicyPage || checked.current === userId) return;
+    checked.current = userId;
+    // Asked from the server: the session kept in this browser may not know yet that the
+    // notice was shown on another device.
+    supabase.auth.getUser().then(({ data }) => {
+      if (!data.user) {
+        checked.current = null; // no answer: try again on the next page
+        return;
+      }
+      if (data.user.user_metadata?.[SEEN_FIELD] === POLICY_UPDATED_AT) return;
+      // Closed in this browser before the account kept track: just record it.
+      if (!wasSeenHere(userId)) setShownTo(userId);
+      markSeen(userId);
+    });
+  }, [userId, outdated, onPolicyPage, pathname]);
+
+  if (!userId || shownTo !== userId || onPolicyPage) return null;
+
+  const close = () => setShownTo(null);
 
   return (
     <section className="ts-policy-notice" aria-label="Обновление политики конфиденциальности">
