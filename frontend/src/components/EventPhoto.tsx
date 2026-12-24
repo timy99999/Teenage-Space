@@ -1,6 +1,3 @@
-import { useState } from 'react';
-import { photoFit, type PhotoFit } from '../lib/photoFit';
-
 interface EventPhotoProps {
   src: string | null;
   alt: string;
@@ -10,38 +7,25 @@ interface EventPhotoProps {
 }
 
 /** Единственная точка, через которую на сайт попадают фото постов (карточки,
- *  главная, модалка, новости), поэтому правило кадрирования живёт здесь. */
+ *  главная, модалка, новости), поэтому правило показа живёт здесь. */
 export function EventPhoto({ src, alt, priority }: EventPhotoProps) {
-  // Слот всегда 3:4. Фото близкого формата обрезаем по слоту, а горизонтальное
-  // или сильно вытянутое показываем целиком — пустоту закрывает размытая увеличенная
-  // копия того же фото (пока оно грузится — синий фон слота, --ts-photo-bg).
-  // См. photoFit: там же граница, после которой обрезка перестаёт быть безобидной.
-  const [fit, setFit] = useState<PhotoFit>('cover');
-
+  // Слот всегда 3:4, но фото никогда не обрезаем: показываем целиком, а пустоту
+  // закрывает размытая увеличенная копия того же фото (пока оно грузится — синий
+  // фон слота, --ts-photo-bg).
   if (src) {
-    // Через ref, а не только onLoad: у фото из кеша load успевает пройти до
-    // навешивания обработчика, и тогда остался бы дефолтный 'cover'.
-    const measure = (img: HTMLImageElement | null) => {
-      if (img?.complete) setFit(photoFit(img.naturalWidth, img.naturalHeight));
-    };
-    const photo = (
-      <img
-        src={src}
-        alt={alt}
-        ref={measure}
-        onLoad={(e) => measure(e.currentTarget)}
-        className={fit === 'contain' ? 'ts-photo-main' : undefined}
-        style={{ objectFit: fit }}
-        loading={priority ? 'eager' : 'lazy'}
-        fetchPriority={priority ? 'high' : undefined}
-      />
-    );
-    if (fit !== 'contain') return photo;
+    const loading = priority ? 'eager' : 'lazy';
     // Same URL, so the browser fetches it once; the copy is decorative only.
     return (
       <>
-        <img src={src} alt="" aria-hidden="true" className="ts-photo-blur" />
-        {photo}
+        <img src={src} alt="" aria-hidden="true" className="ts-photo-blur" loading={loading} />
+        <img
+          src={src}
+          alt={alt}
+          className="ts-photo-main"
+          style={{ objectFit: 'contain' }}
+          loading={loading}
+          fetchPriority={priority ? 'high' : undefined}
+        />
       </>
     );
   }

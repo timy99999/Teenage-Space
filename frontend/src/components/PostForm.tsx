@@ -323,7 +323,7 @@ export function PostCardInfo({ value: form, onChange: setForm }: PostFormFieldsP
   return (
     <>
       <ImageUploadField value={form.imageUrl} onChange={(imageUrl) => setForm((v) => ({ ...v, imageUrl }))} />
-      <div className="ts-hint">Фото обязательно. Другой формат можно кадрировать под 3:4</div>
+      <div className="ts-hint">Фото обязательно. Подойдёт любой формат, фото не обрезается</div>
       <div className="ts-form-stack">
         <input className="ts-input" placeholder="Название" value={form.title} onChange={(e) => setForm((v) => ({ ...v, title: e.target.value }))} />
         <input
