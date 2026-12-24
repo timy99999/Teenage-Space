@@ -24,7 +24,7 @@ const TABS = [
   { key: 'moderation', label: 'Модерация', perm: 'moderation' },
   { key: 'publish-event', label: 'Опубликовать в Возможности', perm: 'publish_event' },
   { key: 'publish-news', label: 'Опубликовать новость', perm: 'publish_news' },
-  { key: 'drafts', label: 'Черновики', perm: 'publish_event' },
+  { key: 'drafts', label: 'Черновики', perm: 'drafts' },
   { key: 'sources', label: 'Источники', perm: 'sources' },
   { key: 'archive', label: 'Архив', perm: 'archive' },
   { key: 'education', label: 'Образование', perm: 'education' },

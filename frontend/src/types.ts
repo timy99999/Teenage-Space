@@ -91,6 +91,7 @@ export type AdminPermKey =
   | 'moderation'
   | 'publish_event'
   | 'publish_news'
+  | 'drafts'
   | 'archive'
   | 'education'
   | 'users'
@@ -102,6 +103,7 @@ export const ADMIN_PERMS: { key: AdminPermKey; label: string }[] = [
   { key: 'moderation', label: 'Модерация' },
   { key: 'publish_event', label: 'Опубликовать возможность' },
   { key: 'publish_news', label: 'Опубликовать новость' },
+  { key: 'drafts', label: 'Черновики (правка и публикация)' },
   { key: 'archive', label: 'Архив' },
   { key: 'education', label: 'Образование' },
   { key: 'users', label: 'Пользователи' },

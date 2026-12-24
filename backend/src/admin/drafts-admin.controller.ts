@@ -10,7 +10,7 @@ import { UpdateEventDto } from './dto/update-event.dto';
 
 @Controller('admin/drafts')
 @UseGuards(SupabaseAuthGuard, AdminGuard, PermissionGuard)
-@RequirePerm('publish_event')
+@RequirePerm('drafts')
 export class DraftsAdminController {
   constructor(private readonly drafts: DraftsAdminService) {}
 

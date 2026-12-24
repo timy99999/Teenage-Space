@@ -4,6 +4,7 @@ export const ADMIN_PERM_KEYS = [
   'moderation',
   'publish_event',
   'publish_news',
+  'drafts',
   'archive',
   'education',
   'users',
