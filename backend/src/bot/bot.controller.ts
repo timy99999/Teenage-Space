@@ -3,7 +3,7 @@ import { SkipThrottle } from '@nestjs/throttler';
 import { BotAuthGuard } from './bot-auth.guard';
 import { BotService } from './bot.service';
 import { TelegramLinkService } from './telegram-link.service';
-import { ConfirmLinkDto, SnoozeTaskDto, TaskButtonDto, TelegramIdBodyDto, TelegramIdQueryDto } from './dto/bot.dto';
+import { BotTasksDto, ConfirmLinkDto, SnoozeTaskDto, TaskButtonDto, TelegramIdBodyDto, TelegramIdQueryDto } from './dto/bot.dto';
 
 /**
  * The Telegram agent's private surface. Guarded by a shared secret rather than a user
@@ -48,6 +48,16 @@ export class BotController {
   @Post('favorites/:eventId')
   toggleFavorite(@Param('eventId') eventId: string, @Body() dto: TelegramIdBodyDto) {
     return this.bot.toggleFavorite(dto.telegramId, eventId);
+  }
+
+  @Get('tasks')
+  tasks(@Query() query: TelegramIdQueryDto) {
+    return this.bot.tasks(query.telegramId);
+  }
+
+  @Post('tasks')
+  createTasks(@Body() dto: BotTasksDto) {
+    return this.bot.createTasks(dto.telegramId, dto.tasks);
   }
 
   @Post('tasks/:id/done')

@@ -1,6 +1,7 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { SupabaseService } from '../supabase/supabase.service';
 import { FavoritesService } from '../favorites/favorites.service';
+import type { TaskDto } from '../planner/planner.dto';
 import { PlannerService } from '../planner/planner.service';
 import { todayInBishkek } from '../common/bishkek';
 import { EventRow, mapEvent } from '../common/mappers';
@@ -58,6 +59,14 @@ export class BotService {
   async toggleFavorite(telegramId: number, eventId: string) {
     const userId = await this.requireLinkedUser(telegramId);
     return this.favorites.toggle(userId, eventId);
+  }
+
+  async tasks(telegramId: number) {
+    return this.planner.agenda(await this.requireLinkedUser(telegramId), 8);
+  }
+
+  async createTasks(telegramId: number, tasks: TaskDto[]) {
+    return this.planner.createFromBot(await this.requireLinkedUser(telegramId), tasks);
   }
 
   /** `day` is the occurrence the reminder was about; null for a task with a deadline only. */

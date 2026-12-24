@@ -34,7 +34,7 @@ const MINUTE_MS = 60_000;
 /** Longer than any gap between two occurrences plus the earliest reminder. */
 const SCAN_DAYS = 100;
 
-const weekdayOf = (day: string) => new Date(`${day}T00:00:00Z`).getUTCDay() || 7;
+export const weekdayOf = (day: string) => new Date(`${day}T00:00:00Z`).getUTCDay() || 7;
 
 function daysInMonth(day: string): number {
   const [year, month] = day.split('-').map(Number);

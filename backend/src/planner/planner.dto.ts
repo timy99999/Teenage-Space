@@ -21,8 +21,8 @@ import {
 } from 'class-validator';
 import type { Repeat } from './recurrence';
 
-const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
-const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+export const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
+export const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 /** A real YYYY-MM-DD date, or null. */
 function IsDay(): PropertyDecorator {
@@ -125,6 +125,21 @@ export class TaskDto {
   @ValidateNested({ each: true })
   @Type(() => ReminderDto)
   reminders!: ReminderDto[];
+
+  /** The catalogue event it prepares for; left as it is when absent. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  eventId?: string | null;
+}
+
+export class TasksDto {
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(20, { message: 'Не больше 20 задач за раз' })
+  @ValidateNested({ each: true })
+  @Type(() => TaskDto)
+  tasks!: TaskDto[];
 }
 
 export class MoveDto {
@@ -145,4 +160,13 @@ export class PlannerSettingsDto {
 
   @IsBoolean()
   remindPush!: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  lessonsOn?: boolean;
+
+  /** When to send the plan of the day; null = never. */
+  @IsOptional()
+  @Matches(TIME, { message: 'Неверное время' })
+  morningTime?: string | null;
 }

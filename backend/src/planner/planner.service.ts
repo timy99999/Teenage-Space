@@ -59,6 +59,7 @@ function mapTask(row: TaskRow) {
     priority: row.priority,
     subtasks: row.subtasks,
     reminders: row.reminders,
+    eventId: row.event_id,
     doneAt: row.done_at,
     /** Calendar day it was done on, in Bishkek. */
     doneDay: row.done_at ? todayInBishkek(Date.parse(row.done_at)) : null
@@ -101,6 +102,7 @@ function toRow(dto: TaskDto) {
     repeat_until: repeats ? dto.repeatUntil : null,
     subtasks: repeats ? [] : dto.subtasks.map(({ title, done }) => ({ title, done })),
     reminders,
+    ...(dto.eventId !== undefined && { event_id: dto.eventId }),
     ...(repeats && { done_at: null })
   };
 }
@@ -114,9 +116,8 @@ export class PlannerService {
   constructor(private readonly supabase: SupabaseService) {}
 
   /** Everything still open, plus what was done or planned since `from`. */
-  async list(userId: string, from?: string) {
+  async list(userId: string, since: string) {
     const today = todayInBishkek();
-    const since = from ?? addDays(today, -45);
     const db = this.supabase.client;
 
     const [open, done, settings] = await Promise.all([
@@ -134,7 +135,7 @@ export class PlannerService {
           .order('id')
           .range(a, b)
       ),
-      db.from('planner_settings').select('remind_bot, remind_push').eq('user_id', userId).maybeSingle()
+      db.from('planner_settings').select('remind_bot, remind_push, lessons_on, morning_time').eq('user_id', userId).maybeSingle()
     ]);
     if (settings.error) throw settings.error;
 
@@ -156,31 +157,34 @@ export class PlannerService {
       from: since,
       settings: {
         remindBot: (settings.data?.remind_bot as boolean | undefined) ?? false,
-        remindPush: (settings.data?.remind_push as boolean | undefined) ?? false
+        remindPush: (settings.data?.remind_push as boolean | undefined) ?? false,
+        lessonsOn: (settings.data?.lessons_on as boolean | undefined) ?? true,
+        morningTime: hhmm((settings.data?.morning_time as string | null | undefined) ?? null)
       },
       tasks: [...open, ...done].map(mapTask),
       days: days.map((d) => ({ taskId: d.task_id, day: d.day, status: d.status }))
     };
   }
 
-  async create(userId: string, dto: TaskDto) {
-    const row = toRow(dto);
+  async create(userId: string, dtos: TaskDto[]) {
+    const rows = dtos.map((dto) => ({ user_id: userId, ...toRow(dto) }));
     const { count, error: countError } = await this.supabase.client
       .from('planner_tasks')
       .select('id', { count: 'exact', head: true })
       .eq('user_id', userId)
       .is('done_at', null);
     if (countError) throw countError;
-    if ((count ?? 0) >= MAX_OPEN) throw new BadRequestException('Слишком много незавершённых задач');
+    if ((count ?? 0) + rows.length > MAX_OPEN) throw new BadRequestException('Слишком много незавершённых задач');
 
     const { data, error } = await this.supabase.client
       .from('planner_tasks')
-      .insert({ user_id: userId, ...row })
-      .select(TASK_COLUMNS)
-      .single();
+      .insert(rows)
+      .select(TASK_COLUMNS);
+    if (error?.code === '23503') throw new BadRequestException('Мероприятие не найдено');
     if (error) throw error;
-    await this.reschedule(data as TaskRow);
-    return mapTask(data as TaskRow);
+    const created = (data ?? []) as TaskRow[];
+    await Promise.all(created.map((task) => this.reschedule(task)));
+    return created.map(mapTask);
   }
 
   async update(userId: string, id: string, dto: TaskDto) {
@@ -237,8 +241,86 @@ export class PlannerService {
   async saveSettings(userId: string, dto: PlannerSettingsDto): Promise<void> {
     const { error } = await this.supabase.client
       .from('planner_settings')
-      .upsert({ user_id: userId, remind_bot: dto.remindBot, remind_push: dto.remindPush });
+      // Left out, a setting stays as it was.
+      .upsert({
+        user_id: userId,
+        remind_bot: dto.remindBot,
+        remind_push: dto.remindPush,
+        ...(dto.lessonsOn !== undefined && { lessons_on: dto.lessonsOn }),
+        ...(dto.morningTime !== undefined && { morning_time: dto.morningTime })
+      });
     if (error) throw error;
+  }
+
+  /** Tasks asked for in Telegram. A reminder with nowhere to go would be lost, so the bot is
+   *  switched on for it: the person has just asked there to be reminded. */
+  async createFromBot(userId: string, dtos: TaskDto[]) {
+    const created = await this.create(userId, dtos);
+    const { data, error } = await this.supabase.client
+      .from('planner_settings')
+      .select('remind_bot, remind_push')
+      .eq('user_id', userId)
+      .maybeSingle();
+    if (error) throw error;
+    let remindBot = !!data?.remind_bot;
+    const remindPush = !!data?.remind_push;
+    if (!remindBot && !remindPush && dtos.some((t) => t.reminders.length)) {
+      await this.saveSettings(userId, { remindBot: true, remindPush: false });
+      remindBot = true;
+    }
+    return { ids: created.map((t) => t.id), remindBot, remindPush };
+  }
+
+  /** What is ahead, from today on, in brief. */
+  async agenda(userId: string, count: number) {
+    const db = this.supabase.client;
+    const today = todayInBishkek();
+    const [rows, marks] = await Promise.all([
+      this.all<TaskRow>((a, b) =>
+        db.from('planner_tasks').select(TASK_COLUMNS).eq('user_id', userId).is('done_at', null).order('created_at').order('id').range(a, b)
+      ),
+      this.all<{ task_id: string; day: string; status: string }>((a, b) =>
+        db
+          .from('planner_task_days')
+          .select('task_id, day, status, planner_tasks!inner(user_id)')
+          .eq('planner_tasks.user_id', userId)
+          .gte('day', today)
+          .order('task_id')
+          .order('day')
+          .range(a, b)
+      )
+    ]);
+    const status = new Map(marks.map((m) => [`${m.task_id}:${m.day}`, m.status]));
+    const brief = (t: TaskRow, time: string | null, done = false) => ({
+      id: t.id,
+      title: t.title,
+      time: hhmm(time),
+      day: t.day,
+      deadlineDay: t.deadline_day,
+      deadlineTime: hhmm(t.deadline_time),
+      priority: t.priority,
+      repeats: t.repeat !== 'none',
+      done
+    });
+    const due = (t: TaskRow) => t.day ?? t.deadline_day;
+    return {
+      today,
+      days: Array.from({ length: count }, (_, i) => {
+        const day = addDays(today, i);
+        const tasks = rows
+          .flatMap((t) => {
+            if (occursOn(scheduleOf(t), day)) {
+              const mark = status.get(`${t.id}:${day}`);
+              return mark === 'skipped' ? [] : [brief(t, t.start_time, mark === 'done')];
+            }
+            return !t.day && t.deadline_day === day ? [brief(t, t.deadline_time)] : [];
+          })
+          .sort((a, b) => (a.time ?? '99').localeCompare(b.time ?? '99') || a.priority - b.priority);
+        return { day, tasks };
+      }),
+      overdue: rows.filter((t) => t.repeat === 'none' && due(t) !== null && due(t)! < today).map((t) => brief(t, null)),
+      undated: rows.filter((t) => !due(t)).map((t) => brief(t, null))
+    };
   }
 
   /** The buttons under a reminder: ask again in an hour, or tomorrow at the same time.
@@ -275,7 +357,7 @@ export class PlannerService {
       db
         .from('bot_reminders')
         .delete()
-        .eq('kind', 'task')
+        .in('kind', ['task', 'agenda'])
         .lt('fire_at', new Date(Date.now() - KEEP_SENT_DAYS * 24 * HOUR_MS).toISOString())
     ]);
     for (const { error } of results) if (error) this.logger.error('Planner cleanup failed', error);

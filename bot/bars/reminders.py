@@ -18,7 +18,7 @@ from aiogram.exceptions import TelegramForbiddenError
 from .catalog import bishkek_today, catalog, is_open, parse_date
 from .config import get_settings
 from .formatting import event_keyboard, site_url, task_keyboard
-from .plans import due_reminders, mark_failed, mark_sent
+from .plans import due_reminders, mark_failed, mark_sent, step_done
 from .vocab import MONTHS_GENITIVE, THEMES
 
 logger = logging.getLogger(__name__)
@@ -26,6 +26,8 @@ logger = logging.getLogger(__name__)
 RECOMMENDATION = "recommendation"
 HABITS = "habits"
 TASK = "task"
+AGENDA = "agenda"
+PLAN_STEP = "plan_step"
 # event_keyboard gives each event a button row; past five the message is a wall.
 MAX_RECOMMENDED = 5
 
@@ -48,7 +50,7 @@ def _render(kind: str, payload: dict[str, Any]) -> str:
     if kind == "event_soon":
         return f"Завтра — <b>{title}</b>. Проверь, всё ли готово: /plan"
 
-    if kind == "plan_step":
+    if kind == PLAN_STEP:
         step = payload.get("title", "шаг плана")
         return f"Напоминание по плану: <b>{step}</b>.\nОтметить выполненное можно в /plan"
 
@@ -66,6 +68,17 @@ def _render(kind: str, payload: dict[str, Any]) -> str:
             lines.append(html.escape(payload["when"]))
         return "\n".join(lines)
 
+    if kind == AGENDA:
+        lines = ["☀️ <b>План на сегодня</b>"]
+        lines += [f"• {html.escape(item)}" for item in payload.get("items") or []]
+        if payload.get("more"):
+            lines.append(f"…и ещё {payload['more']}")
+        if payload.get("overdue"):
+            lines.append(f"\nПросрочено: {payload['overdue']}")
+        url = f"{get_settings().site_url.rstrip('/')}/cabinet/planner"
+        lines.append(f'\n<a href="{html.escape(url)}">Открыть планировщик</a>')
+        return "\n".join(lines)
+
     return f"Напоминание: {title}"
 
 
@@ -74,9 +87,18 @@ def _is_stale(kind: str, payload: dict[str, Any]) -> bool:
     if kind == HABITS:
         # Overnight, "today" comes to mean another day.
         return payload.get("day") != bishkek_today().isoformat()
-    if kind == TASK and payload.get("until"):
+    if kind in (TASK, AGENDA) and payload.get("until"):
         return datetime.fromisoformat(payload["until"]) < datetime.now(UTC)
     return False
+
+
+async def _step_is_done(chat_id: int, payload: dict[str, Any]) -> bool:
+    try:
+        return await step_done(chat_id, str(payload.get("plan_id")), payload.get("step_no") or 0)
+    except Exception:
+        # Better a needless reminder than none.
+        logger.warning("Could not check a plan step", exc_info=True)
+        return False
 
 
 def _keyboard_url(payload: dict[str, Any]) -> str | None:
@@ -162,6 +184,9 @@ async def dispatch(bot: Bot) -> int:
             continue
         payload = row.get("payload") or {}
         if _is_stale(row["kind"], payload):
+            await mark_sent(str(row["id"]))
+            continue
+        if row["kind"] == PLAN_STEP and await _step_is_done(row["chat_id"], payload):
             await mark_sent(str(row["id"]))
             continue
         text = _render(row["kind"], payload)

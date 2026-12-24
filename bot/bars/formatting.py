@@ -108,6 +108,17 @@ def task_keyboard(task_id: str, day: str | None) -> InlineKeyboardMarkup:
     )
 
 
+def draft_keyboard(draft_id: str, yes: str) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(text=yes, callback_data=f"draft:yes:{draft_id}"),
+                InlineKeyboardButton(text="Не надо", callback_data=f"draft:no:{draft_id}"),
+            ]
+        ]
+    )
+
+
 MORE_HINT = "\n\n…это не всё. Скажи «ещё», покажу остальные."
 
 # Sentence-enders we are willing to treat as a clean stopping point mid-line.

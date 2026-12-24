@@ -13,7 +13,7 @@ from typing import Any
 from aiogram import F, Router
 from aiogram.filters import Command, CommandObject, CommandStart
 from aiogram.types import CallbackQuery, Message
-from langchain_core.messages import AIMessage, HumanMessage
+from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 
 try:
     from langchain_core.callbacks import get_usage_metadata_callback
@@ -27,12 +27,13 @@ except ImportError:  # pragma: no cover - older langchain-core: skip token accou
     def get_usage_metadata_callback():
         yield _NoUsageCallback()
 
-from . import analytics, plans, sessions, smalltalk
+from . import analytics, plans, sessions, smalltalk, tasks
 from .api_client import ApiError, api
 from .catalog import bishkek_today, catalog, parse_date
 from .config import get_settings
 from .formatting import (
     chunks,
+    draft_keyboard,
     event_ids,
     event_keyboard,
     plan_keyboard,
@@ -166,6 +167,21 @@ async def _open_conversation(message: Message, greeting: str) -> None:
         thread_id = await sessions.reset(message.chat.id)
         await message.answer(greeting)
         await _seed_greeting(thread_id, greeting)
+
+
+async def _send_drafts(message: Message, turn_messages: list[Any]) -> None:
+    """What the tools proposed for the planner, each with its own buttons."""
+    for tool_message in turn_messages:
+        draft = tool_message.artifact if isinstance(tool_message, ToolMessage) else None
+        if not isinstance(draft, dict) or "draft_id" not in draft:
+            continue
+        payload = draft["payload"]
+        yes = "Да" if payload["kind"] == "done" else "Добавить"
+        await message.answer(
+            tasks.preview(payload),
+            parse_mode="HTML",
+            reply_markup=draft_keyboard(draft["draft_id"], yes),
+        )
 
 
 async def process(job: Job) -> None:
@@ -303,6 +319,7 @@ async def process(job: Job) -> None:
                 disable_web_page_preview=True,
                 reply_markup=keyboard if index == len(parts) - 1 else None,
             )
+        await _send_drafts(message, turn_messages)
     except Exception:
         logger.exception("Failed to answer chat %s", chat_id)
         status = "error"
@@ -518,3 +535,65 @@ async def on_task(callback: CallbackQuery) -> None:
         with contextlib.suppress(Exception):
             await callback.message.edit_text(f"{callback.message.html_text}\n\n{answer}", parse_mode="HTML")
     await callback.answer(answer)
+
+
+def _added_text(result: dict[str, Any], payload: dict[str, Any]) -> str:
+    text = "✅ Добавлено в планировщик"
+    if any(task["reminders"] for task in payload["tasks"]):
+        if result.get("remindBot"):
+            text += ". Напомню здесь"
+        elif result.get("remindPush"):
+            text += ". Напоминание придёт уведомлением от сайта"
+    return text
+
+
+@router.callback_query(F.data.startswith("draft:"))
+async def on_draft(callback: CallbackQuery) -> None:
+    """Yes or no to what Барс proposed for the planner."""
+    _, choice, draft_id = (callback.data or "").split(":", 2)
+    chat_id = callback.message.chat.id if callback.message else callback.from_user.id
+    payload = await tasks.take_draft(chat_id, draft_id)
+    if payload is None:
+        await callback.answer("Это предложение уже не действует. Напиши ещё раз.", show_alert=True)
+        return
+
+    answer = "Хорошо, не буду"
+    if choice == "yes":
+        try:
+            if payload["kind"] == "add":
+                answer = _added_text(await api().create_tasks(chat_id, payload["tasks"]), payload)
+            else:
+                while payload["items"]:
+                    item = payload["items"][0]
+                    with contextlib.suppress(_Gone):
+                        await _finish(chat_id, item)
+                    payload["items"].pop(0)
+                answer = "✅ Отмечено"
+        except Exception as error:
+            logger.warning("Draft %s failed: %s", draft_id, error)
+            # A refusal will not change its mind; anything else is worth another tap.
+            refused = isinstance(error, ApiError) and error.status in (400, 403)
+            if not refused:
+                with contextlib.suppress(Exception):
+                    await tasks.put_back(chat_id, draft_id, payload)
+            text = error.message if refused else "Не получилось, попробуй ещё раз"
+            await callback.answer(text[:200], show_alert=True)
+            return
+
+    if callback.message:
+        with contextlib.suppress(Exception):
+            await callback.message.edit_text(f"{callback.message.html_text}\n\n{answer}", parse_mode="HTML")
+    await callback.answer(answer[:200])
+
+
+class _Gone(Exception):
+    """The task was deleted on the site meanwhile."""
+
+
+async def _finish(chat_id: int, item: dict[str, Any]) -> None:
+    try:
+        await api().finish_task(chat_id, item["id"], item["day"])
+    except ApiError as error:
+        if error.status == 404:
+            raise _Gone from error
+        raise

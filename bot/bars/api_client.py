@@ -86,6 +86,14 @@ class ApiClient:
             "POST", f"/bot/favorites/{event_id}", json={"telegramId": telegram_id}
         )
 
+    async def tasks(self, telegram_id: int) -> dict[str, Any]:
+        return await self._request("GET", "/bot/tasks", params={"telegramId": telegram_id})
+
+    async def create_tasks(self, telegram_id: int, tasks: list[dict[str, Any]]) -> dict[str, Any]:
+        return await self._request(
+            "POST", "/bot/tasks", json={"telegramId": telegram_id, "tasks": tasks}
+        )
+
     async def finish_task(self, telegram_id: int, task_id: str, day: str | None) -> None:
         await self._request(
             "POST", f"/bot/tasks/{task_id}/done", json={"telegramId": telegram_id, "day": day}

@@ -86,6 +86,16 @@ export function taskMessage(title: string, when: string): PushPayload {
   return { title: clip(title, 100), body: when || 'Напоминание о задаче', url: '/cabinet/planner' };
 }
 
+/** The plan of the day; `items` are titles of tasks, some with a time in front. */
+export function agendaMessage(items: string[], overdue: number): PushPayload {
+  const late = overdue ? `Просрочено: ${overdue}` : '';
+  return {
+    title: items.length ? `План на сегодня: ${plural(items.length, 'задача', 'задачи', 'задач')}` : 'План на сегодня',
+    body: clip([items.join(', '), late].filter(Boolean).join('. '), 180),
+    url: '/cabinet/planner'
+  };
+}
+
 export function submissionMessage(title: string, publishedEventId: string | null): PushPayload {
   return publishedEventId
     ? {

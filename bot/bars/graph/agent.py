@@ -19,9 +19,10 @@ from langgraph.prebuilt import ToolNode
 from psycopg_pool import AsyncConnectionPool
 from pydantic import BaseModel, Field
 
-from ..catalog import availability_line, bishkek_today, catalog
+from ..catalog import availability_line, catalog
 from ..config import get_settings
 from ..persona import GUARD_PROMPT, OFF_TOPIC_REPLY, SMALLTALK_PROMPT, system_prompt
+from ..tasks import WEEKDAYS, now_in_bishkek
 from .state import BarsState
 from .tools import TOOLS
 
@@ -47,6 +48,12 @@ FINALIZE_INSTRUCTION = (
     "и задай один уточняющий вопрос. Никогда не отвечай пустым сообщением."
 )
 
+
+
+def _now_line() -> str:
+    """With the weekday and the time, so that «в пятницу» and «через час» can be worked out."""
+    now = now_in_bishkek()
+    return f"{now.date().isoformat()} ({WEEKDAYS[now.weekday()]}), {now:%H:%M}"
 
 
 # --- history shaping ---------------------------------------------------------
@@ -173,7 +180,7 @@ def tool_rounds_this_turn(messages: list) -> int:
 
 class GuardVerdict(BaseModel):
     kind: Literal["events", "smalltalk", "off_topic"] = Field(
-        description="events — про мероприятия; smalltalk — приветствие или болтовня; "
+        description="events — про мероприятия, задачи и напоминания; smalltalk — приветствие или болтовня; "
         "off_topic — не наша тема"
     )
 
@@ -261,7 +268,7 @@ def build_graph(pool: AsyncConnectionPool):
             census = availability_line(await catalog().snapshot())
         except Exception:
             logger.warning("Could not build the catalogue census", exc_info=True)
-        return SystemMessage(content=system_prompt(bishkek_today().isoformat(), census))
+        return SystemMessage(content=system_prompt(_now_line(), census))
 
     async def agent(state: BarsState) -> dict:
         prompt = await _system_message()

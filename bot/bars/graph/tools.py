@@ -1,7 +1,9 @@
 """What Барс can actually do.
 
 Every tool is read-only against the catalogue or writes only bot-owned state. Nothing
-here can create or edit an event: the bot is a guide, not an editor.
+here can create or edit an event: the bot is a guide, not an editor. Changes to the
+person's planner are only proposed; a button under the answer makes them. The one
+exception is a prep plan, whose steps the person has agreed to in words.
 
 Per-chat context (chat_id, whether the account is linked, the user's age) arrives
 through the RunnableConfig rather than the model, so the model cannot act on behalf of
@@ -12,7 +14,7 @@ from __future__ import annotations
 
 import logging
 from datetime import date
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import tool
@@ -20,8 +22,16 @@ from pydantic import BaseModel, Field
 
 from ..api_client import ApiError, api
 from ..catalog import age_fits, bishkek_today, catalog, is_open, parse_date
-from ..plans import create_plan, get_plan
+from ..plans import create_plan, get_plan, link_tasks
 from ..retrieval import age_mismatch_note, describe, find_by_title, search
+from ..tasks import (
+    TaskProblem,
+    build_task,
+    find_tasks,
+    now_in_bishkek,
+    render_agenda,
+    save_draft,
+)
 from ..vocab import CATEGORIES, THEMES
 
 logger = logging.getLogger(__name__)
@@ -39,6 +49,12 @@ NO_RESULTS = {
         "дате, теме или цене."
     ),
 }
+
+
+# The planner takes this many at a time, and nobody follows a longer plan.
+MAX_PLAN_STEPS = 20
+MAX_TASKS_AT_ONCE = 10
+NEEDS_LINK = "Аккаунт не привязан, планировщик недоступен. Предложи команду /link."
 
 
 def _ctx(config: RunnableConfig) -> dict[str, Any]:
@@ -222,11 +238,46 @@ async def save_plan(
     if not clean_steps:
         return "План пустой — нужен хотя бы один шаг."
 
-    await create_plan(chat_id, title=title, items=clean_steps, event=event)
+    clean_steps = clean_steps[:MAX_PLAN_STEPS]
+    plan_id = await create_plan(chat_id, title=title, items=clean_steps, event=event)
+    in_planner = await _steps_to_planner(chat_id, plan_id, clean_steps, event["id"])
     return (
         f"План «{title}» сохранён, шагов: {len(clean_steps)}. Напоминания о дедлайнах "
         "включены. Пользователь может открыть его командой /plan."
+        + (" Шаги появились и в планировщике на сайте." if in_planner else "")
     )
+
+
+async def _steps_to_planner(
+    chat_id: int, plan_id: str, steps: list[dict[str, Any]], event_id: str
+) -> bool:
+    """The plan itself is saved by now, so a failure here costs only the copy on the site.
+    No reminders on the tasks: the plan has its own."""
+    tasks = [
+        {
+            "title": step["title"][:120],
+            "notes": step["detail"][:2000],
+            "day": step["due_date"],
+            "startTime": None,
+            "deadlineDay": None,
+            "deadlineTime": None,
+            "priority": 2,
+            "repeat": "none",
+            "weekdays": [],
+            "repeatUntil": None,
+            "subtasks": [],
+            "reminders": [],
+            "eventId": event_id,
+        }
+        for step in steps
+    ]
+    try:
+        created = await api().create_tasks(chat_id, tasks)
+        await link_tasks(plan_id, created["ids"])
+    except Exception:
+        logger.warning("Could not copy a plan to the planner", exc_info=True)
+        return False
+    return True
 
 
 @tool
@@ -243,6 +294,108 @@ async def show_plan(config: RunnableConfig) -> str:
         due = f", срок {item['due_date'].isoformat()}" if item.get("due_date") else ""
         lines.append(f"{item['step_no']}. {item['title']} ({mark}{due})")
     return "\n".join(lines)
+
+
+class NewTask(BaseModel):
+    """One task for the planner, as the person put it."""
+
+    title: str = Field(description="Что сделать, коротко, без даты и слова «напомни»")
+    day: str | None = Field(default=None, description="Когда делать, ISO YYYY-MM-DD")
+    time: str | None = Field(default=None, description="Во сколько, ЧЧ:ММ. Только если названо")
+    deadline_day: str | None = Field(
+        default=None, description="Крайний срок («до пятницы», «сдать к 10-му»), ISO YYYY-MM-DD"
+    )
+    deadline_time: str | None = Field(default=None, description="Время крайнего срока, ЧЧ:ММ")
+    priority: Literal["high", "medium", "low"] = Field(
+        default="medium", description="high — только если пользователь сказал, что это важно или срочно"
+    )
+    repeat: Literal["none", "daily", "weekly", "monthly"] = "none"
+    weekdays: list[int] = Field(
+        default_factory=list, description="Дни недели для weekly: 1 — понедельник … 7 — воскресенье"
+    )
+    remind: bool = Field(default=False, description="true, если просят напомнить")
+    remind_at: str | None = Field(
+        default=None, description="Во сколько напомнить, ЧЧ:ММ, если это не время самого дела"
+    )
+    remind_minutes_before: int | None = Field(
+        default=None, description="За сколько минут до time напомнить, если названо"
+    )
+
+
+@tool(response_format="content_and_artifact")
+async def propose_tasks(
+    tasks: list[NewTask], config: RunnableConfig
+) -> tuple[str, dict[str, Any] | None]:
+    """Предложить пользователю добавить задачи в его планировщик на сайте.
+
+    Вызывай, когда просят о чём-то напомнить, записать дело, добавить задачу или дедлайн.
+    Задача не создаётся сразу: пользователь увидит её под твоим ответом и подтвердит кнопкой.
+    Если не ясно, что именно сделать, сначала спроси. Дату без уточнения не выдумывай.
+
+    Args:
+        tasks: задачи, все сразу одним вызовом.
+    """
+    ctx = _ctx(config)
+    if not ctx.get("linked"):
+        return NEEDS_LINK, None
+    raw = [t if isinstance(t, dict) else t.model_dump() for t in tasks][:MAX_TASKS_AT_ONCE]
+    if not raw:
+        return "Ни одной задачи не передано.", None
+    now = now_in_bishkek()
+    try:
+        payload = {"kind": "add", "tasks": [build_task(t, now) for t in raw]}
+    except TaskProblem as problem:
+        return f"Черновик не создан. {problem}", None
+    draft_id = await save_draft(ctx["chat_id"], payload)
+    return (
+        "Черновик готов: под ответом пользователь увидит задачи и кнопку «Добавить». Ответь одной "
+        "короткой фразой. Не перечисляй задачи и не говори, что они уже добавлены.",
+        {"draft_id": draft_id, "payload": payload},
+    )
+
+
+@tool
+async def show_tasks(config: RunnableConfig) -> str:
+    """Показать задачи пользователя из планировщика на сайте: просроченные, на сегодня и на
+    ближайшую неделю. Вызывай на вопросы вроде «что у меня сегодня», «какие дела», «мои задачи»."""
+    ctx = _ctx(config)
+    if not ctx.get("linked"):
+        return NEEDS_LINK
+    try:
+        return render_agenda(await api().tasks(ctx["chat_id"]))
+    except ApiError as error:
+        logger.warning("show_tasks failed: %s", error)
+        return "Планировщик сейчас недоступен, предложи попробовать позже."
+
+
+@tool(response_format="content_and_artifact")
+async def propose_done(
+    task_ids: list[str], config: RunnableConfig
+) -> tuple[str, dict[str, Any] | None]:
+    """Предложить отметить задачи планировщика выполненными («я сдал эссе», «отметь тренировку»).
+
+    Сначала узнай id через show_tasks. Отметка ставится, когда пользователь нажмёт кнопку.
+
+    Args:
+        task_ids: id задач из show_tasks, то, что стоит после «task:».
+    """
+    ctx = _ctx(config)
+    if not ctx.get("linked"):
+        return NEEDS_LINK, None
+    try:
+        items = find_tasks(await api().tasks(ctx["chat_id"]), task_ids[:MAX_TASKS_AT_ONCE])
+    except ApiError as error:
+        logger.warning("propose_done failed: %s", error)
+        return "Планировщик сейчас недоступен, предложи попробовать позже.", None
+    if not items:
+        return "Таких невыполненных задач нет. Посмотри список через show_tasks.", None
+    payload = {"kind": "done", "items": items}
+    draft_id = await save_draft(ctx["chat_id"], payload)
+    return (
+        "Под ответом пользователь увидит задачи и кнопку «Да». Ответь одной короткой фразой и не "
+        "говори, что они уже отмечены.",
+        {"draft_id": draft_id, "payload": payload},
+    )
 
 
 @tool
@@ -282,6 +435,9 @@ TOOLS: list[Annotated[Any, "langchain tool"]] = [
     get_event,
     save_plan,
     show_plan,
+    propose_tasks,
+    show_tasks,
+    propose_done,
     toggle_favorite,
     link_hint,
 ]

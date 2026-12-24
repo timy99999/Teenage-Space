@@ -9,7 +9,7 @@ import { ProfileRow, mapProfile } from '../common/mappers';
 const TOKEN_TTL_MS = 15 * 60 * 1000;
 
 /** Reminders that belong to the account rather than the chat: pointless once unlinked. */
-const ACCOUNT_KINDS = ['recommendation', 'task'];
+const ACCOUNT_KINDS = ['recommendation', 'task', 'agenda'];
 
 export interface TelegramLinkRow {
   telegram_id: number;
@@ -99,6 +99,10 @@ export class TelegramLinkService {
       .in('kind', kinds)
       .is('sent_at', null);
     if (error) throw error;
+    if (kinds !== ACCOUNT_KINDS) return;
+    // Confirmed later, a draft would land in whatever account is linked by then.
+    const { error: draftsError } = await this.supabase.client.from('bot_drafts').delete().eq('chat_id', telegramId);
+    if (draftsError) throw draftsError;
   }
 
   async unlinkByUser(userId: string) {

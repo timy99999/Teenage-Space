@@ -144,4 +144,4 @@ async def test_a_new_plan_keeps_pending_recommendations(monkeypatch):
     await plans.create_plan(1, title="План", items=[], event=None)
 
     delete = next(s for s in statements if s.startswith("delete from bot_reminders"))
-    assert "kind not in ('recommendation', 'habits', 'task')" in delete
+    assert "kind not in ('recommendation', 'habits', 'task', 'agenda')" in delete

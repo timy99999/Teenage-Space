@@ -1,5 +1,6 @@
 import { Type } from 'class-transformer';
 import { IsIn, IsInt, IsISO8601, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
+import { TasksDto } from '../../planner/planner.dto';
 
 /**
  * Telegram chat/user ids exceed 2^31 but stay well inside Number.MAX_SAFE_INTEGER,
@@ -12,6 +13,12 @@ export class TelegramIdQueryDto {
 }
 
 export class TelegramIdBodyDto {
+  @Type(() => Number)
+  @IsInt()
+  telegramId!: number;
+}
+
+export class BotTasksDto extends TasksDto {
   @Type(() => Number)
   @IsInt()
   telegramId!: number;
