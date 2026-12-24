@@ -710,7 +710,7 @@
     margin: 14px 14px 0;
   }
   .ts-habits {
-    padding: 16px 14px 40px;
+    padding: 16px 14px calc(40px + 62px + env(safe-area-inset-bottom, 0px));
   }
   .ts-habits-head h1 {
     font-size: 25px;
