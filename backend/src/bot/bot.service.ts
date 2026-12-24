@@ -1,6 +1,8 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { SupabaseService } from '../supabase/supabase.service';
 import { FavoritesService } from '../favorites/favorites.service';
+import { PlannerService } from '../planner/planner.service';
+import { todayInBishkek } from '../common/bishkek';
 import { EventRow, mapEvent } from '../common/mappers';
 import { TelegramLinkService } from './telegram-link.service';
 
@@ -9,7 +11,8 @@ export class BotService {
   constructor(
     private readonly supabase: SupabaseService,
     private readonly favorites: FavoritesService,
-    private readonly links: TelegramLinkService
+    private readonly links: TelegramLinkService,
+    private readonly planner: PlannerService
   ) {}
 
   /**
@@ -55,6 +58,15 @@ export class BotService {
   async toggleFavorite(telegramId: number, eventId: string) {
     const userId = await this.requireLinkedUser(telegramId);
     return this.favorites.toggle(userId, eventId);
+  }
+
+  /** `day` is the occurrence the reminder was about; null for a task with a deadline only. */
+  async finishTask(telegramId: number, taskId: string, day: string | null) {
+    await this.planner.done(await this.requireLinkedUser(telegramId), taskId, day ?? todayInBishkek());
+  }
+
+  async snoozeTask(telegramId: number, taskId: string, until: 'hour' | 'tomorrow', day: string | null) {
+    await this.planner.snooze(await this.requireLinkedUser(telegramId), taskId, until, day);
   }
 
   private async requireLinkedUser(telegramId: number): Promise<string> {

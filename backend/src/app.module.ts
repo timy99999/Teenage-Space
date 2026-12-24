@@ -12,6 +12,7 @@ import { EducationModule } from './education/education.module';
 import { FavoritesModule } from './favorites/favorites.module';
 import { CalendarModule } from './calendar/calendar.module';
 import { HabitsModule } from './habits/habits.module';
+import { PlannerModule } from './planner/planner.module';
 import { RatingsModule } from './ratings/ratings.module';
 import { ProfileModule } from './profile/profile.module';
 import { SubmissionsModule } from './submissions/submissions.module';
@@ -39,6 +40,7 @@ import { RecommendationsModule } from './recommendations/recommendations.module'
     FavoritesModule,
     CalendarModule,
     HabitsModule,
+    PlannerModule,
     RatingsModule,
     ProfileModule,
     SubmissionsModule,

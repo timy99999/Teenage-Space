@@ -94,6 +94,20 @@ def plan_keyboard(items: list[dict[str, Any]]) -> InlineKeyboardMarkup | None:
     return InlineKeyboardMarkup(inline_keyboard=rows) if rows else None
 
 
+def task_keyboard(task_id: str, day: str | None) -> InlineKeyboardMarkup:
+    # Telegram allows 64 bytes of data; the longest of these takes 61.
+    tail = f"{task_id}:{day or '-'}"
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="✅ Готово", callback_data=f"task:done:{tail}")],
+            [
+                InlineKeyboardButton(text="Через час", callback_data=f"task:hour:{tail}"),
+                InlineKeyboardButton(text="Завтра", callback_data=f"task:tomorrow:{tail}"),
+            ],
+        ]
+    )
+
+
 MORE_HINT = "\n\n…это не всё. Скажи «ещё», покажу остальные."
 
 # Sentence-enders we are willing to treat as a clean stopping point mid-line.

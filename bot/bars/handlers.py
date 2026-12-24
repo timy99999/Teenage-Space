@@ -482,3 +482,39 @@ async def on_step(callback: CallbackQuery) -> None:
                 reply_markup=plan_keyboard(updated["items"]),
             )
     await callback.answer("Отмечено")
+
+
+TASK_ANSWERS = {
+    "done": "✅ Готово",
+    "hour": "⏰ Напомню через час",
+    "tomorrow": "📅 Напомню завтра",
+}
+
+
+@router.callback_query(F.data.startswith("task:"))
+async def on_task(callback: CallbackQuery) -> None:
+    """Buttons under a planner reminder."""
+    _, action, task_id, raw_day = (callback.data or "").split(":", 3)
+    day = None if raw_day == "-" else raw_day
+    chat_id = callback.message.chat.id if callback.message else callback.from_user.id
+    try:
+        if action == "done":
+            await api().finish_task(chat_id, task_id, day)
+        else:
+            await api().snooze_task(chat_id, task_id, action, day)
+    except ApiError as error:
+        if error.status == 403:
+            text = "Сначала привяжи аккаунт: /link"
+        elif error.status in (400, 404):
+            text = "Этой задачи больше нет в планировщике"
+        else:
+            text = "Не получилось, попробуй ещё раз"
+        await callback.answer(text, show_alert=True)
+        return
+
+    answer = TASK_ANSWERS[action]
+    if callback.message:
+        # The buttons go, so that the same reminder is not answered twice.
+        with contextlib.suppress(Exception):
+            await callback.message.edit_text(f"{callback.message.html_text}\n\n{answer}", parse_mode="HTML")
+    await callback.answer(answer)

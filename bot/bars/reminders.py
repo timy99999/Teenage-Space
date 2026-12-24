@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import html
 import logging
+from datetime import UTC, datetime
 from typing import Any
 
 from aiogram import Bot
@@ -16,7 +17,7 @@ from aiogram.exceptions import TelegramForbiddenError
 
 from .catalog import bishkek_today, catalog, is_open, parse_date
 from .config import get_settings
-from .formatting import event_keyboard, site_url
+from .formatting import event_keyboard, site_url, task_keyboard
 from .plans import due_reminders, mark_failed, mark_sent
 from .vocab import MONTHS_GENITIVE, THEMES
 
@@ -24,6 +25,7 @@ logger = logging.getLogger(__name__)
 
 RECOMMENDATION = "recommendation"
 HABITS = "habits"
+TASK = "task"
 # event_keyboard gives each event a button row; past five the message is a wall.
 MAX_RECOMMENDED = 5
 
@@ -57,7 +59,24 @@ def _render(kind: str, payload: dict[str, Any]) -> str:
             f'<a href="{html.escape(url)}">Открыть трекер</a>'
         )
 
+    if kind == TASK:
+        # Typed by the person; a stray "<" would make Telegram reject the message.
+        lines = [f"⏰ <b>{html.escape(title)}</b>"]
+        if payload.get("when"):
+            lines.append(html.escape(payload["when"]))
+        return "\n".join(lines)
+
     return f"Напоминание: {title}"
+
+
+def _is_stale(kind: str, payload: dict[str, Any]) -> bool:
+    """Held up for too long to still make sense, e.g. while the bot was down."""
+    if kind == HABITS:
+        # Overnight, "today" comes to mean another day.
+        return payload.get("day") != bishkek_today().isoformat()
+    if kind == TASK and payload.get("until"):
+        return datetime.fromisoformat(payload["until"]) < datetime.now(UTC)
+    return False
 
 
 def _keyboard_url(payload: dict[str, Any]) -> str | None:
@@ -142,8 +161,7 @@ async def dispatch(bot: Bot) -> int:
             recommendations.setdefault(row["chat_id"], []).append(row)
             continue
         payload = row.get("payload") or {}
-        if row["kind"] == HABITS and payload.get("day") != bishkek_today().isoformat():
-            # Held up overnight: "today" would now mean another day.
+        if _is_stale(row["kind"], payload):
             await mark_sent(str(row["id"]))
             continue
         text = _render(row["kind"], payload)
@@ -151,7 +169,10 @@ async def dispatch(bot: Bot) -> int:
         if url:
             text = f"{text}\n\n{url}"
         try:
-            await bot.send_message(row["chat_id"], text, parse_mode="HTML")
+            keyboard = (
+                task_keyboard(payload["task_id"], payload.get("day")) if row["kind"] == TASK else None
+            )
+            await bot.send_message(row["chat_id"], text, parse_mode="HTML", reply_markup=keyboard)
         except TelegramForbiddenError:
             # Blocked the bot or deleted the chat: retrying forever helps nobody.
             logger.info("Chat %s is unreachable; dropping reminder", row["chat_id"])

@@ -1,9 +1,9 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Query, UseGuards } from '@nestjs/common';
 import { SkipThrottle } from '@nestjs/throttler';
 import { BotAuthGuard } from './bot-auth.guard';
 import { BotService } from './bot.service';
 import { TelegramLinkService } from './telegram-link.service';
-import { ConfirmLinkDto, TelegramIdBodyDto, TelegramIdQueryDto } from './dto/bot.dto';
+import { ConfirmLinkDto, SnoozeTaskDto, TaskButtonDto, TelegramIdBodyDto, TelegramIdQueryDto } from './dto/bot.dto';
 
 /**
  * The Telegram agent's private surface. Guarded by a shared secret rather than a user
@@ -48,5 +48,17 @@ export class BotController {
   @Post('favorites/:eventId')
   toggleFavorite(@Param('eventId') eventId: string, @Body() dto: TelegramIdBodyDto) {
     return this.bot.toggleFavorite(dto.telegramId, eventId);
+  }
+
+  @Post('tasks/:id/done')
+  @HttpCode(204)
+  finishTask(@Param('id', ParseUUIDPipe) id: string, @Body() dto: TaskButtonDto) {
+    return this.bot.finishTask(dto.telegramId, id, dto.day ?? null);
+  }
+
+  @Post('tasks/:id/snooze')
+  @HttpCode(204)
+  snoozeTask(@Param('id', ParseUUIDPipe) id: string, @Body() dto: SnoozeTaskDto) {
+    return this.bot.snoozeTask(dto.telegramId, id, dto.until, dto.day ?? null);
   }
 }

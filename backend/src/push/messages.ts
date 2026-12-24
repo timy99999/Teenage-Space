@@ -1,5 +1,6 @@
 /** What a notification says and where it leads. Texts show on a locked screen, so what
- *  people write in their own calendar or habit tracker must never get in here. */
+ *  people write in their own calendar or habit tracker must never get in here. Titles of
+ *  planner tasks are the exception: a reminder is useless without one, and the page says so. */
 export interface PushPayload {
   title: string;
   body: string;
@@ -78,6 +79,11 @@ export function recommendationMessage(events: EventRef[]): PushPayload {
 /** Says nothing of which habits they are. */
 export function habitsMessage(): PushPayload {
   return { title: 'Трекер привычек', body: 'Сегодня отмечено не всё. Заполните таблицу за день', url: '/cabinet/habits' };
+}
+
+/** `when` is «Сегодня в 18:00» or «Дедлайн завтра». */
+export function taskMessage(title: string, when: string): PushPayload {
+  return { title: clip(title, 100), body: when || 'Напоминание о задаче', url: '/cabinet/planner' };
 }
 
 export function submissionMessage(title: string, publishedEventId: string | null): PushPayload {

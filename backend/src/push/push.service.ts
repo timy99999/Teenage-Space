@@ -7,7 +7,7 @@ import { SupabaseService } from '../supabase/supabase.service';
 import { PushPayload, submissionMessage } from './messages';
 import { PushSettingsDto, SubscribeDto } from './push.dto';
 
-export type PushKind = 'deadlines' | 'events' | 'recommendations' | 'submissions' | 'habits';
+export type PushKind = 'deadlines' | 'events' | 'recommendations' | 'submissions' | 'habits' | 'tasks';
 
 export interface QueueItem {
   user_id: string;
@@ -189,7 +189,7 @@ export class PushService {
     const [recipients, devices] = await Promise.all([
       this.supabase.client
         .from('push_recipients')
-        .select('user_id, deadlines, events, recommendations, submissions, habits')
+        .select('user_id, deadlines, events, recommendations, submissions, habits, tasks')
         .in('user_id', userIds),
       this.supabase.client.from('push_subscriptions').select('id, user_id, endpoint, p256dh, auth').in('user_id', userIds)
     ]);

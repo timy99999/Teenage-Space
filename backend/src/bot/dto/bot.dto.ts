@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { IsInt, IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsIn, IsInt, IsISO8601, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
 
 /**
  * Telegram chat/user ids exceed 2^31 but stay well inside Number.MAX_SAFE_INTEGER,
@@ -15,6 +15,18 @@ export class TelegramIdBodyDto {
   @Type(() => Number)
   @IsInt()
   telegramId!: number;
+}
+
+export class TaskButtonDto extends TelegramIdBodyDto {
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  @IsISO8601({ strict: true })
+  day?: string | null;
+}
+
+export class SnoozeTaskDto extends TaskButtonDto {
+  @IsIn(['hour', 'tomorrow'])
+  until!: 'hour' | 'tomorrow';
 }
 
 export class ConfirmLinkDto {
