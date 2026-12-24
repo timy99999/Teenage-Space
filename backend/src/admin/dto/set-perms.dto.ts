@@ -8,7 +8,8 @@ export const ADMIN_PERM_KEYS = [
   'education',
   'users',
   'analytics',
-  'card_edit'
+  'card_edit',
+  'sources'
 ] as const;
 
 export type AdminPermKey = (typeof ADMIN_PERM_KEYS)[number];

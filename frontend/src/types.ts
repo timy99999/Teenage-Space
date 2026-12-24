@@ -95,7 +95,8 @@ export type AdminPermKey =
   | 'education'
   | 'users'
   | 'analytics'
-  | 'card_edit';
+  | 'card_edit'
+  | 'sources';
 
 export const ADMIN_PERMS: { key: AdminPermKey; label: string }[] = [
   { key: 'moderation', label: 'Модерация' },
@@ -105,8 +106,24 @@ export const ADMIN_PERMS: { key: AdminPermKey; label: string }[] = [
   { key: 'education', label: 'Образование' },
   { key: 'users', label: 'Пользователи' },
   { key: 'analytics', label: 'Аналитика' },
-  { key: 'card_edit', label: 'Редактирование карточек' }
+  { key: 'card_edit', label: 'Редактирование карточек' },
+  { key: 'sources', label: 'Источники' }
 ];
+
+/** A site or channel where new events are looked for. */
+export interface EventSource {
+  id: string;
+  name: string;
+  url: string;
+  categories: string[];
+  region: string;
+  languages: string[];
+  access: 'auto' | 'manual';
+  checkEveryDays: number;
+  note: string;
+  enabled: boolean;
+  lastCheckedAt: string | null;
+}
 
 export type AdminPerms = Partial<Record<AdminPermKey, boolean>>;
 
