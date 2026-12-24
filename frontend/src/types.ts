@@ -20,6 +20,8 @@ export interface EventItem {
   ageMin: number;
   ageMax: number;
   ageLabel: string;
+  /** The organizer does not state the age; the range is then 0–99. */
+  ageUnknown?: boolean;
   price: PriceType;
   cost: string | null;
   charity: boolean;
@@ -453,6 +455,8 @@ export interface PostFormValue {
   modes: EventMode[];
   ageMin: number | '';
   ageMax: number | '';
+  /** Super admin only: publish without an age. */
+  ageUnknown?: boolean;
   format: string;
   price: PriceType | null;
   cost: string;

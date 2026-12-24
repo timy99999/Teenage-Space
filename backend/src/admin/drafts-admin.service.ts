@@ -2,7 +2,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { SupabaseService } from '../supabase/supabase.service';
-import { AdminService, deriveAgeLabel, deriveShortDesc } from './admin.service';
+import { AdminService, assertMayLeaveAgeUnknown, deriveAgeLabel, deriveShortDesc, UNKNOWN_AGE } from './admin.service';
 import { CreateEventDto } from './dto/create-event.dto';
 import { UpdateEventDto } from './dto/update-event.dto';
 
@@ -33,7 +33,8 @@ function mapDraft({ id, payload: p, source_url }: DraftRow) {
       modes: p.modes ?? [],
       ageMin,
       ageMax,
-      ageLabel: ageMax ? deriveAgeLabel(ageMin, ageMax) : 'Возраст не указан',
+      ageLabel: ageMax ? deriveAgeLabel(ageMin, ageMax, p.ageUnknown) : 'Возраст не указан',
+      ageUnknown: p.ageUnknown === true,
       price: p.price ?? null,
       cost: p.cost ?? null,
       charity: p.charity ?? false,
@@ -101,10 +102,13 @@ export class DraftsAdminService {
     return (data as DraftRow[]).map(mapDraft);
   }
 
-  async update(id: string, dto: UpdateEventDto) {
+  async update(id: string, dto: UpdateEventDto, isSuperAdmin: boolean) {
     const row = await this.getRow(id);
+    assertMayLeaveAgeUnknown(dto.ageUnknown, isSuperAdmin, row.payload.ageUnknown);
     // The JSON round trip drops the fields the request did not send.
-    const payload = { ...row.payload, ...JSON.parse(JSON.stringify(dto)) };
+    const payload: Payload = { ...row.payload, ...JSON.parse(JSON.stringify(dto)) };
+    if (dto.ageUnknown) Object.assign(payload, UNKNOWN_AGE);
+    else if (dto.ageMin !== undefined || dto.ageMax !== undefined) payload.ageUnknown = false;
     const { data, error } = await this.supabase.client
       .from('event_drafts')
       .update({ payload })

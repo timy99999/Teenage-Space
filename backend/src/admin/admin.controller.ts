@@ -3,8 +3,9 @@ import type { User } from '@supabase/supabase-js';
 import { SupabaseAuthGuard } from '../auth/supabase-auth.guard';
 import { AdminGuard } from '../auth/admin.guard';
 import { SuperAdminGuard } from '../auth/super-admin.guard';
-import { CurrentUser } from '../auth/supabase-user.decorator';
-import { AdminService } from './admin.service';
+import { CurrentProfile, CurrentUser } from '../auth/supabase-user.decorator';
+import type { AuthedRequest } from '../auth/supabase-auth.guard';
+import { AdminService, assertMayLeaveAgeUnknown } from './admin.service';
 import { UpdateSubmissionDto } from './dto/update-submission.dto';
 import { CreateEventDto } from './dto/create-event.dto';
 import { UpdateEventDto } from './dto/update-event.dto';
@@ -30,7 +31,13 @@ export class AdminController {
   }
 
   @Post('submissions/:id/publish')
-  publishSubmission(@Param('id') id: string, @Body() dto: CreateEventDto, @CurrentUser() user: User) {
+  publishSubmission(
+    @Param('id') id: string,
+    @Body() dto: CreateEventDto,
+    @CurrentUser() user: User,
+    @CurrentProfile() profile: AuthedRequest['profile']
+  ) {
+    assertMayLeaveAgeUnknown(dto.ageUnknown, profile?.role === 'super_admin');
     return this.admin.publishSubmission(id, dto, user.id);
   }
 
@@ -40,7 +47,12 @@ export class AdminController {
   }
 
   @Post('events')
-  createEvent(@Body() dto: CreateEventDto, @CurrentUser() user: User) {
+  createEvent(
+    @Body() dto: CreateEventDto,
+    @CurrentUser() user: User,
+    @CurrentProfile() profile: AuthedRequest['profile']
+  ) {
+    assertMayLeaveAgeUnknown(dto.ageUnknown, profile?.role === 'super_admin');
     return this.admin.createEvent(dto, user.id);
   }
 
@@ -56,8 +68,8 @@ export class AdminController {
   }
 
   @Patch('events/:id')
-  updateEvent(@Param('id') id: string, @Body() dto: UpdateEventDto) {
-    return this.admin.updateEvent(id, dto);
+  updateEvent(@Param('id') id: string, @Body() dto: UpdateEventDto, @CurrentProfile() profile: AuthedRequest['profile']) {
+    return this.admin.updateEvent(id, dto, profile?.role === 'super_admin');
   }
 
   @Post('events/:id/archive')

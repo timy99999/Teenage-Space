@@ -44,6 +44,10 @@ export interface EventRow {
   published_by: string | null;
 }
 
+/** Stored in age_label (with the range 0–99, so age filters still let the event through)
+ *  when the organizer does not state the age. */
+export const AGE_UNKNOWN_LABEL = 'Возраст не указан';
+
 export function mapEvent(row: EventRow) {
   return {
     id: row.id,
@@ -55,6 +59,7 @@ export function mapEvent(row: EventRow) {
     ageMin: row.age_min,
     ageMax: row.age_max,
     ageLabel: row.age_label,
+    ageUnknown: row.age_label === AGE_UNKNOWN_LABEL,
     price: row.price,
     cost: row.cost,
     charity: row.charity,

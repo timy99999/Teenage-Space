@@ -1,6 +1,7 @@
 import { useState, type Dispatch, type SetStateAction } from 'react';
 import { Chip } from './Chip';
 import { ImageUploadField } from './ImageUploadField';
+import { useAuth } from '../contexts/AuthContext';
 import { CATS, EVENT_MODES, INTERESTS } from '../data/constants';
 import type { EventItem, PostFormValue } from '../types';
 
@@ -41,10 +42,12 @@ function joinTime(start: string, end: string): string {
 }
 
 export function PostSiteInfo({ value: form, onChange: setForm, admin = false }: PostFormFieldsProps) {
+  const { isSuperAdmin } = useAuth();
+  const ageUnknown = !!form.ageUnknown;
   const [dateRange, setDateRange] = useState(() => !!form.eventDateEnd);
   const [timeStart, timeEnd] = splitTime(form.eventTime);
   const anyAge =
-    form.ageMin !== '' && form.ageMax !== '' && Number(form.ageMin) === 0 && Number(form.ageMax) === 99;
+    !ageUnknown && form.ageMin !== '' && form.ageMax !== '' && Number(form.ageMin) === 0 && Number(form.ageMax) === 99;
 
   function toggleDateRange() {
     setDateRange((r) => {
@@ -139,16 +142,30 @@ export function PostSiteInfo({ value: form, onChange: setForm, admin = false }: 
       </div>
       <div>
         <div className="ts-field-label">Возраст</div>
-        <div className="ts-filter-chips" style={{ marginBottom: anyAge ? 0 : 12 }}>
+        <div className="ts-filter-chips" style={{ marginBottom: anyAge || ageUnknown ? 0 : 12 }}>
           <Chip
             label="Любой"
             active={anyAge}
             onClick={() =>
-              setForm((v) => (anyAge ? { ...v, ageMin: '', ageMax: '' } : { ...v, ageMin: 0, ageMax: 99 }))
+              setForm((v) => ({ ...v, ageUnknown: false, ...(anyAge ? { ageMin: '', ageMax: '' } : { ageMin: 0, ageMax: 99 }) }))
             }
           />
+          {/* Other admins see it only on an event that already has it, and can only switch it off. */}
+          {admin && (isSuperAdmin || ageUnknown) && (
+            <Chip
+              label="Не указано"
+              active={ageUnknown}
+              onClick={() =>
+                setForm((v) =>
+                  ageUnknown
+                    ? { ...v, ageUnknown: false, ageMin: '', ageMax: '' }
+                    : { ...v, ageUnknown: true, ageMin: 0, ageMax: 99 }
+                )
+              }
+            />
+          )}
         </div>
-        {!anyAge && (
+        {!anyAge && !ageUnknown && (
           <div className="ts-date-row">
             <label className="ts-date-field">
               Возраст от
@@ -453,6 +470,7 @@ export function eventToPostForm(event: EventItem): PostFormValue {
     modes: event.modes ?? [],
     ageMin: event.ageMin,
     ageMax: event.ageMax,
+    ageUnknown: event.ageUnknown ?? false,
     format: event.format,
     price: event.price,
     cost: event.cost ?? '',

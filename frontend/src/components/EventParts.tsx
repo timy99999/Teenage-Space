@@ -23,7 +23,7 @@ function eventFields(event: EventItem): { l: string; v: string }[] {
   const priceLabel = event.price === 'free' ? 'Бесплатно' : event.cost ?? '';
   return [
     ...(themeLabel ? [{ l: 'Тема', v: themeLabel }] : []),
-    { l: 'Возраст', v: event.ageLabel },
+    { l: 'Возраст', v: event.ageUnknown ? 'Не указан' : event.ageLabel },
     ...(modeLabel ? [{ l: 'Формат', v: modeLabel }] : []),
     ...(event.format ? [{ l: 'Участие', v: event.format }] : []),
     ...(priceLabel ? [{ l: 'Цена', v: priceLabel }] : []),

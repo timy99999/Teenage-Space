@@ -1,10 +1,11 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import type { Cache } from 'cache-manager';
 import { randomUUID } from 'crypto';
 import { PushService } from '../push/push.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import {
+  AGE_UNKNOWN_LABEL,
   EducationTrackRow,
   EventRow,
   mapEducationTrack,
@@ -25,7 +26,18 @@ import { UpdateEducationTrackDto } from './dto/update-education-track.dto';
 import { CreateMaterialDto } from './dto/create-material.dto';
 import { UpdateMaterialDto } from './dto/update-material.dto';
 
-export function deriveAgeLabel(min: number, max: number): string {
+/** What the age columns hold for an event whose organizer does not state the age. */
+export const UNKNOWN_AGE = { ageMin: 0, ageMax: 99 };
+
+/** Only the super admin may publish an event without an age; others may keep one already set. */
+export function assertMayLeaveAgeUnknown(ageUnknown: boolean | undefined, isSuperAdmin: boolean, already = false) {
+  if (ageUnknown && !isSuperAdmin && !already) {
+    throw new ForbiddenException('Оставить возраст неуказанным может только главный админ');
+  }
+}
+
+export function deriveAgeLabel(min: number, max: number, unknown = false): string {
+  if (unknown) return AGE_UNKNOWN_LABEL;
   if (min <= 0 && max >= 99) return 'Любой';
   if (min === max) return `${min}`;
   if (max >= 99) return `${min}+`;
@@ -196,9 +208,9 @@ export class AdminService {
         categories,
         themes: dto.themes ?? [],
         modes: dto.modes ?? [],
-        age_min: dto.ageMin,
-        age_max: dto.ageMax,
-        age_label: deriveAgeLabel(dto.ageMin, dto.ageMax),
+        age_min: dto.ageUnknown ? UNKNOWN_AGE.ageMin : dto.ageMin,
+        age_max: dto.ageUnknown ? UNKNOWN_AGE.ageMax : dto.ageMax,
+        age_label: deriveAgeLabel(dto.ageMin, dto.ageMax, dto.ageUnknown),
         price: dto.price,
         cost: dto.cost || null,
         charity: dto.charity ?? false,
@@ -230,7 +242,7 @@ export class AdminService {
     return mapEvent(event as EventRow);
   }
 
-  async updateEvent(id: string, dto: UpdateEventDto) {
+  async updateEvent(id: string, dto: UpdateEventDto, isSuperAdmin: boolean) {
     const patch: Record<string, unknown> = {};
     if (dto.imageUrl !== undefined) patch.image_url = dto.imageUrl;
     if (dto.title !== undefined) patch.title = dto.title;
@@ -264,16 +276,22 @@ export class AdminService {
     if (dto.instagram !== undefined) patch.instagram = dto.instagram || null;
     if (dto.telegram !== undefined) patch.telegram = dto.telegram || null;
 
-    if (dto.ageMin !== undefined || dto.ageMax !== undefined) {
+    if (dto.ageUnknown || dto.ageMin !== undefined || dto.ageMax !== undefined) {
       const { data: current, error: currentError } = await this.supabase.client
         .from('events')
-        .select('age_min, age_max')
+        .select('age_min, age_max, age_label')
         .eq('id', id)
         .single();
       if (currentError) throw currentError;
       const ageMin = dto.ageMin ?? (current as { age_min: number }).age_min;
       const ageMax = dto.ageMax ?? (current as { age_max: number }).age_max;
-      patch.age_label = deriveAgeLabel(ageMin, ageMax);
+      const already = (current as { age_label: string }).age_label === AGE_UNKNOWN_LABEL;
+      assertMayLeaveAgeUnknown(dto.ageUnknown, isSuperAdmin, already);
+      if (dto.ageUnknown) {
+        patch.age_min = UNKNOWN_AGE.ageMin;
+        patch.age_max = UNKNOWN_AGE.ageMax;
+      }
+      patch.age_label = deriveAgeLabel(ageMin, ageMax, dto.ageUnknown);
     }
     if (dto.description !== undefined) patch.short_desc = deriveShortDesc(dto.description);
 

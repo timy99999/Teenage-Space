@@ -43,6 +43,11 @@ export class UpdateEventDto {
   @Max(99)
   ageMax?: number;
 
+  /** "The organizer does not state the age": replaces ageMin/ageMax. Super admin only. */
+  @IsOptional()
+  @IsBoolean()
+  ageUnknown?: boolean;
+
   @IsOptional()
   @IsString()
   format?: string;

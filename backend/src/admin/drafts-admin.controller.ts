@@ -4,7 +4,8 @@ import { SupabaseAuthGuard } from '../auth/supabase-auth.guard';
 import { AdminGuard } from '../auth/admin.guard';
 import { PermissionGuard } from '../auth/permission.guard';
 import { RequirePerm } from '../auth/require-perm.decorator';
-import { CurrentUser } from '../auth/supabase-user.decorator';
+import { CurrentProfile, CurrentUser } from '../auth/supabase-user.decorator';
+import type { AuthedRequest } from '../auth/supabase-auth.guard';
 import { DraftsAdminService } from './drafts-admin.service';
 import { UpdateEventDto } from './dto/update-event.dto';
 
@@ -20,8 +21,8 @@ export class DraftsAdminController {
   }
 
   @Patch(':id')
-  update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateEventDto) {
-    return this.drafts.update(id, dto);
+  update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateEventDto, @CurrentProfile() profile: AuthedRequest['profile']) {
+    return this.drafts.update(id, dto, profile?.role === 'super_admin');
   }
 
   @Post(':id/publish')
