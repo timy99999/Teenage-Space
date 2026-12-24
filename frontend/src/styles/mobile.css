@@ -426,8 +426,7 @@
     grid-template-columns: repeat(2, 1fr);
     gap: 12px;
   }
-  /* Narrow 2-up cards have no room for the deadline badge next to the
-     registration button — drop it on mobile entirely. */
+  /* Narrow 2-up cards: no deadline badge on mobile. */
   .ts-deadline-badge {
     display: none;
   }

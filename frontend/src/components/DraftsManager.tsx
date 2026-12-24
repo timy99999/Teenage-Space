@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../lib/api';
-import { deadlineBadge, todayInBishkek } from '../lib/deadline';
+import { todayInBishkek } from '../lib/deadline';
 import { instagramUrl, telegramUrl } from '../lib/eventLinks';
 import { useUI } from '../contexts/UIContext';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -78,7 +78,6 @@ export function DraftsManager() {
       </div>
       <div className="ts-card-grid" style={{ padding: 0 }}>
         {drafts.map((d) => {
-          const deadline = deadlineBadge(d.event.deadlineDate, { isPast: false });
           const busy = busyId === d.id;
           return (
             <EventCard
@@ -92,15 +91,11 @@ export function DraftsManager() {
               onRate={noop}
               footer={
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8, width: '100%' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                    {isOver(d.event) ? (
+                  {isOver(d.event) && (
+                    <div>
                       <span className="ts-badge rejected">Дата прошла</span>
-                    ) : (
-                      deadline && (
-                        <span className={`ts-deadline-badge ts-deadline-badge--${deadline.tone}`}>{deadline.text}</span>
-                      )
-                    )}
-                  </div>
+                    </div>
+                  )}
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                     {draftLinks(d).map((l) => (
                       <a

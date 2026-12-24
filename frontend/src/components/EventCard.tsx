@@ -72,6 +72,9 @@ export function EventCard({ event, onOpen, isVoteMode, favActive, onToggleFav, r
             👁 {viewCount}
           </span>
         )}
+        {deadline && (
+          <span className={`ts-deadline-badge ts-deadline-badge--${deadline.tone}`}>{deadline.text}</span>
+        )}
       </div>
       <button className="ts-card-body" onClick={onOpen}>
         <h3 className="ts-card-title">{event.title}</h3>
@@ -133,9 +136,6 @@ export function EventCard({ event, onOpen, isVoteMode, favActive, onToggleFav, r
                   <circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none"></circle>
                 </svg>
               </a>
-            )}
-            {deadline && (
-              <span className={`ts-deadline-badge ts-deadline-badge--${deadline.tone}`}>{deadline.text}</span>
             )}
             {link && (
               <a

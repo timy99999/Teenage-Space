@@ -1272,7 +1272,7 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(var(--ts-card), 1fr));
   gap: 22px;
-  align-items: start;
+  align-items: stretch; /* cards in a row are always the same height */
 }
 .ts-card {
   display: flex;
@@ -1460,21 +1460,26 @@ a.ts-card-organizer:hover {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+/* Lies over the photo, so it never affects the card's height. Colours are solid in
+   both themes: what is behind it is the photo, not the card. */
 .ts-deadline-badge {
-  display: inline-block;
-  padding: 2px 9px;
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  max-width: calc(100% - 20px);
+  padding: 4px 10px;
   border-radius: 999px;
   font-family: 'Open Sans', sans-serif;
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 600;
-  line-height: 1.5;
   white-space: nowrap;
-  /* Sits next to the registration button in a fixed-height footer — it must
-     shrink and truncate instead of wrapping or pushing the row wider/taller. */
-  flex-shrink: 1;
-  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  pointer-events: none;
+}
+/* Small cards can't fit both badges side by side. */
+.ts-card-views-badge + .ts-deadline-badge {
+  bottom: 42px;
 }
 .ts-deadline-badge--urgent {
   background: #fee2e2;
@@ -1485,16 +1490,8 @@ a.ts-card-organizer:hover {
   color: #9a3412;
 }
 .ts-deadline-badge--closed {
-  background: var(--ts-surface2);
-  color: var(--ts-muted);
-}
-:root[data-ts-theme='dark'] .ts-deadline-badge--urgent {
-  background: rgba(185, 28, 28, 0.18);
-  color: #fca5a5;
-}
-:root[data-ts-theme='dark'] .ts-deadline-badge--soon {
-  background: rgba(154, 52, 18, 0.22);
-  color: #fbbf24;
+  background: rgba(0, 0, 0, 0.62);
+  color: #fff;
 }
 
 .ts-card-meta {
@@ -1514,7 +1511,7 @@ a.ts-card-organizer:hover {
   min-height: 56px;
   padding: 10px 12px 12px;
   display: flex;
-  /* the right-hand group drops to its own line when a deadline badge makes it too wide */
+  /* on small cards a wide right-hand group drops to its own line */
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
