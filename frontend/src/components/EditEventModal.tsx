@@ -2,15 +2,17 @@ import { useState } from 'react';
 import { PostSiteInfo, PostCardInfo, eventToPostForm, postFormPayload } from './PostForm';
 import { useUI } from '../contexts/UIContext';
 import { api } from '../lib/api';
-import type { EventItem, PostFormValue } from '../types';
+import type { EventDraft, EventItem, PostFormValue } from '../types';
 
 interface EditEventModalProps {
   event: EventItem;
+  /** The event is an unpublished draft: saved to /admin/drafts, the photo can wait. */
+  draft?: boolean;
   onClose: () => void;
   onSaved: (updated: EventItem) => void;
 }
 
-export function EditEventModal({ event, onClose, onSaved }: EditEventModalProps) {
+export function EditEventModal({ event, draft = false, onClose, onSaved }: EditEventModalProps) {
   const { flash } = useUI();
   const [form, setForm] = useState<PostFormValue>(() => eventToPostForm(event));
   const [saving, setSaving] = useState(false);
@@ -20,14 +22,16 @@ export function EditEventModal({ event, onClose, onSaved }: EditEventModalProps)
       flash('Заполните название и категорию');
       return;
     }
-    if (!form.imageUrl) {
+    if (!form.imageUrl && !draft) {
       flash('Загрузите фото мероприятия');
       return;
     }
     setSaving(true);
     try {
-      const updated = await api.patch<EventItem>(`/admin/events/${event.id}`, postFormPayload(form));
-      flash('Мероприятие обновлено');
+      const updated = draft
+        ? (await api.patch<EventDraft>(`/admin/drafts/${event.id}`, postFormPayload(form))).event
+        : await api.patch<EventItem>(`/admin/events/${event.id}`, postFormPayload(form));
+      flash(draft ? 'Черновик сохранён' : 'Мероприятие обновлено');
       onSaved(updated);
       onClose();
     } catch (e) {
@@ -44,7 +48,7 @@ export function EditEventModal({ event, onClose, onSaved }: EditEventModalProps)
           ←
         </button>
         <div className="ts-edit-event-body">
-          <h2 className="ts-modal-title">Редактировать мероприятие</h2>
+          <h2 className="ts-modal-title">{draft ? 'Редактировать черновик' : 'Редактировать мероприятие'}</h2>
           <section>
             <div className="ts-field-label">Информация для сайта</div>
             <PostSiteInfo value={form} onChange={setForm} admin />

@@ -110,6 +110,13 @@ export const ADMIN_PERMS: { key: AdminPermKey; label: string }[] = [
   { key: 'sources', label: 'Источники' }
 ];
 
+/** A found event waiting for approval; `event` may still lack required fields. */
+export interface EventDraft {
+  id: string;
+  sourceUrl: string | null;
+  event: EventItem;
+}
+
 /** A site or channel where new events are looked for. */
 export interface EventSource {
   id: string;

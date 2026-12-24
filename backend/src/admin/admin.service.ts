@@ -25,14 +25,14 @@ import { UpdateEducationTrackDto } from './dto/update-education-track.dto';
 import { CreateMaterialDto } from './dto/create-material.dto';
 import { UpdateMaterialDto } from './dto/update-material.dto';
 
-function deriveAgeLabel(min: number, max: number): string {
+export function deriveAgeLabel(min: number, max: number): string {
   if (min <= 0 && max >= 99) return 'Любой';
   if (min === max) return `${min}`;
   if (max >= 99) return `${min}+`;
   return `${min}–${max}`;
 }
 
-function deriveShortDesc(description: string): string {
+export function deriveShortDesc(description: string): string {
   const trimmed = description.trim();
   if (trimmed.length <= 140) return trimmed;
   return `${trimmed.slice(0, 139).trimEnd()}…`;
@@ -181,16 +181,16 @@ export class AdminService {
     return event;
   }
 
-  async createEvent(dto: CreateEventDto, publishedBy: string) {
-    return this.insertEvent(dto, publishedBy);
+  async createEvent(dto: CreateEventDto, publishedBy: string, id?: string) {
+    return this.insertEvent(dto, publishedBy, id);
   }
 
-  private async insertEvent(dto: CreateEventDto, publishedBy: string) {
+  private async insertEvent(dto: CreateEventDto, publishedBy: string, id: string = randomUUID()) {
     const categories = dto.categories?.length ? dto.categories : dto.category ? [dto.category] : [];
     const { data: event, error: eventError } = await this.supabase.client
       .from('events')
       .insert({
-        id: randomUUID(),
+        id,
         title: dto.title,
         category: categories[0] ?? dto.category,
         categories,

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { EventItem } from '../types';
 import { fmtEventWhen } from '../data/constants';
 import { deadlineBadge } from '../lib/deadline';
@@ -28,9 +28,11 @@ interface EventCardProps {
   viewCount?: number;
   /** Forwarded to EventPhoto for cards visible on first paint (see EventPhoto). */
   priority?: boolean;
+  /** Replaces the usual bottom row (favourite, calendar, links). */
+  footer?: ReactNode;
 }
 
-export function EventCard({ event, onOpen, isVoteMode, favActive, onToggleFav, rating, onRate, admin, viewCount, priority }: EventCardProps) {
+export function EventCard({ event, onOpen, isVoteMode, favActive, onToggleFav, rating, onRate, admin, viewCount, priority, footer }: EventCardProps) {
   const priceLabel = event.price === 'free' ? 'Бесплатно' : event.cost ?? '';
   const deadline = deadlineBadge(event.deadlineDate, { isPast: event.isPast || isVoteMode });
   const { session } = useAuth();
@@ -80,75 +82,79 @@ export function EventCard({ event, onOpen, isVoteMode, favActive, onToggleFav, r
           <span>{priceLabel}</span>
         </div>
       </button>
-      <div className="ts-card-foot">
-        {isVoteMode ? (
-          <div className="ts-stars">
-            {[1, 2, 3, 4, 5].map((n) => (
+      {footer ? (
+        <div className="ts-card-foot">{footer}</div>
+      ) : (
+        <div className="ts-card-foot">
+          {isVoteMode ? (
+            <div className="ts-stars">
+              {[1, 2, 3, 4, 5].map((n) => (
+                <button
+                  key={n}
+                  className={`ts-star-btn${n <= rating ? ' on' : ''}`}
+                  onClick={() => onRate(n)}
+                  aria-label={`Оценить на ${n}`}
+                >
+                  ★
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="ts-card-foot-left">
               <button
-                key={n}
-                className={`ts-star-btn${n <= rating ? ' on' : ''}`}
-                onClick={() => onRate(n)}
-                aria-label={`Оценить на ${n}`}
+                className={`ts-fav-btn${favActive ? ' on' : ''}`}
+                title="В избранное"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onToggleFav();
+                }}
               >
                 ★
               </button>
-            ))}
+              <CalendarButton event={event} />
+            </div>
+          )}
+          <div className="ts-card-foot-right">
+            {event.instagram && link?.source !== 'instagram' && (
+              <a
+                href={instagramUrl(event.instagram)}
+                target="_blank"
+                rel="noreferrer"
+                title="Instagram"
+                className="ts-icon-link"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  trackLinkClick('instagram', !!session, { targetType: 'event', targetId: event.id });
+                }}
+              >
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                  <rect x="3" y="3" width="18" height="18" rx="5"></rect>
+                  <circle cx="12" cy="12" r="4"></circle>
+                  <circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none"></circle>
+                </svg>
+              </a>
+            )}
+            {deadline && (
+              <span className={`ts-deadline-badge ts-deadline-badge--${deadline.tone}`}>{deadline.text}</span>
+            )}
+            {link && (
+              <a
+                href={link.url}
+                target="_blank"
+                rel="noreferrer"
+                className="ts-btn-outline small ts-card-link"
+                title={link.label}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  trackLinkClick(link.kind, !!session, { targetType: 'event', targetId: event.id });
+                }}
+              >
+                {link.label}
+              </a>
+            )}
           </div>
-        ) : (
-          <div className="ts-card-foot-left">
-            <button
-              className={`ts-fav-btn${favActive ? ' on' : ''}`}
-              title="В избранное"
-              onClick={(e) => {
-                e.stopPropagation();
-                onToggleFav();
-              }}
-            >
-              ★
-            </button>
-            <CalendarButton event={event} />
-          </div>
-        )}
-        <div className="ts-card-foot-right">
-          {event.instagram && link?.source !== 'instagram' && (
-            <a
-              href={instagramUrl(event.instagram)}
-              target="_blank"
-              rel="noreferrer"
-              title="Instagram"
-              className="ts-icon-link"
-              onClick={(e) => {
-                e.stopPropagation();
-                trackLinkClick('instagram', !!session, { targetType: 'event', targetId: event.id });
-              }}
-            >
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                <rect x="3" y="3" width="18" height="18" rx="5"></rect>
-                <circle cx="12" cy="12" r="4"></circle>
-                <circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none"></circle>
-              </svg>
-            </a>
-          )}
-          {deadline && (
-            <span className={`ts-deadline-badge ts-deadline-badge--${deadline.tone}`}>{deadline.text}</span>
-          )}
-          {link && (
-            <a
-              href={link.url}
-              target="_blank"
-              rel="noreferrer"
-              className="ts-btn-outline small ts-card-link"
-              title={link.label}
-              onClick={(e) => {
-                e.stopPropagation();
-                trackLinkClick(link.kind, !!session, { targetType: 'event', targetId: event.id });
-              }}
-            >
-              {link.label}
-            </a>
-          )}
         </div>
-      </div>
+      )}
     </article>
   );
 }

@@ -15,6 +15,7 @@ import { ImageUploadField } from '../components/ImageUploadField';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { TrashIcon } from '../components/TrashIcon';
 import { EditEventModal } from '../components/EditEventModal';
+import { DraftsManager } from '../components/DraftsManager';
 import { SourcesManager } from '../components/SourcesManager';
 import { UsersManager } from '../components/UsersManager';
 import type { AdminPermKey, AdminSubmission, EducationTrack, EventItem, MaterialItem, NewsItem, PostFormValue, SubmissionStatus } from '../types';
@@ -23,6 +24,7 @@ const TABS = [
   { key: 'moderation', label: 'Модерация', perm: 'moderation' },
   { key: 'publish-event', label: 'Опубликовать в Возможности', perm: 'publish_event' },
   { key: 'publish-news', label: 'Опубликовать новость', perm: 'publish_news' },
+  { key: 'drafts', label: 'Черновики', perm: 'publish_event' },
   { key: 'sources', label: 'Источники', perm: 'sources' },
   { key: 'archive', label: 'Архив', perm: 'archive' },
   { key: 'education', label: 'Образование', perm: 'education' },
@@ -105,6 +107,7 @@ export function AdminPage() {
       {allowed && tab === 'moderation' && <ModerationTab />}
       {allowed && tab === 'publish-event' && <PublishEventTab />}
       {allowed && tab === 'publish-news' && <PublishNewsTab />}
+      {allowed && tab === 'drafts' && <DraftsManager />}
       {allowed && tab === 'sources' && <SourcesManager />}
       {allowed && tab === 'archive' && <ArchiveTab />}
       {allowed && tab === 'education' && <EducationTab />}
