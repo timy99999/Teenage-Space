@@ -68,8 +68,7 @@ export const THEME_FILTERS: (CategoryDef & { themes: string[] })[] = [
   { key: 'mun', label: 'MUN', themes: ['mun'] },
   { key: 'debate', label: 'Дебаты', themes: ['speaking'] },
   { key: 'essay', label: 'Эссе', themes: ['essay'] },
-  { key: 'media', label: 'Медиа', themes: ['media'] },
-  { key: 'admission', label: 'Поступление за границу', themes: ['admission'] }
+  { key: 'media', label: 'Медиа', themes: ['media'] }
 ];
 
 /** Where an event takes place. Several at once = hybrid. */
