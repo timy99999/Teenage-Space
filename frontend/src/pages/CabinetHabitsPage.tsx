@@ -1,25 +1,31 @@
 import { useEffect, useRef, useState } from 'react';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { HabitCards } from '../components/HabitCards';
+import { HabitStreak } from '../components/HabitStreak';
 import { HabitForm } from '../components/HabitForm';
 import { HabitReminder } from '../components/HabitReminder';
 import { Loader } from '../components/Loader';
 import { useUI } from '../contexts/UIContext';
 import { useHabits } from '../hooks/useHabits';
+import { useMediaQuery } from '../hooks/useMediaQuery';
+import { dayParts } from '../lib/calendar';
 import {
   addDays,
   cellState,
   dayLabel,
-  inColumnOrder,
+  daysUpTo,
+  inRowOrder,
   isDaily,
+  markKey,
   MAX_HABITS,
-  mondayOf,
   percent,
+  periodStats,
+  rangeLabel,
+  streak,
   verdict,
-  WEEKDAYS,
   WEEKDAYS_SHORT,
-  weekLabel,
-  weekOf,
-  weekStats,
+  weekdayOf,
+  withColors,
   type CellState,
   type Habit
 } from '../lib/habits';
@@ -28,16 +34,24 @@ const STATE_LABEL: Record<Exclude<CellState, 'none'>, string> = {
   done: 'выполнено',
   blank: 'не отмечено',
   missed: 'пропущено',
+  skipped: 'день пропущен',
   future: 'ещё не наступило'
 };
 const STATE_SIGN: Partial<Record<CellState, string>> = { done: '✓', missed: '✕' };
 
+const FULL_SPAN = 14;
+const NARROW_SPAN = 7;
+
 export function CabinetHabitsPage() {
   const { flash } = useUI();
-  const { data, marks, error, load, reload, toggle, settle, create, update, remove, setRemind } = useHabits();
+  const { data, at, error, reload, toggle, setSkip, settle, create, update, remove, setRemind } = useHabits();
   const [form, setForm] = useState<'new' | Habit | null>(null);
   const [removing, setRemoving] = useState<Habit | null>(null);
   const [saving, setSaving] = useState(false);
+  /** Last day of the grid; null = the latest one. */
+  const [end, setEnd] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+  const span = useMediaQuery('(max-width: 1080px)') ? NARROW_SPAN : FULL_SPAN;
 
   // Leaving saves by itself: to another page, by closing the tab or by switching away.
   const leave = useRef<() => void>(() => {});
@@ -59,7 +73,7 @@ export function CabinetHabitsPage() {
     };
   }, []);
 
-  if (!data) {
+  if (!data || !at) {
     if (!error) return <Loader />;
     return (
       <div className="ts-cabinet-note" role="alert">
@@ -97,13 +111,20 @@ export function CabinetHabitsPage() {
     );
   }
 
-  const { today, monday } = data;
-  const habits = inColumnOrder(data.habits);
-  const days = weekOf(monday);
-  const thisWeek = mondayOf(today);
-  const firstWeek = mondayOf(data.habits.reduce((min, h) => (h.startDay < min ? h.startDay : min), today));
-  const stats = weekStats(habits, monday, marks, data);
-  const before = percent(weekStats(habits, addDays(monday, -7), marks, data));
+  const { today } = data;
+  const habits = inRowOrder(withColors(data.habits));
+  const firstDay = habits.reduce((min, h) => (h.startDay < min ? h.startDay : min), today);
+  // The grid ends today, but a tracker younger than the grid starts it with its first day.
+  const fullFrom = addDays(firstDay, span - 1);
+  const latest = fullFrom > today ? fullFrom : today;
+  const last = end && end < latest ? end : latest;
+  const days = daysUpTo(last, span);
+  const day = selected && days.includes(selected) ? selected : last < today ? last : today;
+  const dayOff = at.skips.has(day);
+  const markedOnDay = habits.filter((h) => at.marks.has(markKey(h.id, day)));
+
+  const stats = periodStats(habits, days, at);
+  const before = percent(periodStats(habits, daysUpTo(addDays(last, -span), span), at));
   const result = percent(stats);
   const words = verdict(stats, before);
 
@@ -123,30 +144,12 @@ export function CabinetHabitsPage() {
     <div className="ts-habits">
       <div className="ts-habits-head">
         <h1>Трекер привычек</h1>
-        <div className="ts-habits-week" role="group" aria-label="Неделя">
-          <button
-            className="ts-calendar-arrow"
-            aria-label="Предыдущая неделя"
-            disabled={monday <= firstWeek}
-            onClick={() => load(addDays(monday, -7))}
-          >
-            ‹
-          </button>
-          <span aria-live="polite">{weekLabel(monday)}</span>
-          <button
-            className="ts-calendar-arrow"
-            aria-label="Следующая неделя"
-            disabled={monday >= thisWeek}
-            onClick={() => load(addDays(monday, 7))}
-          >
-            ›
-          </button>
-        </div>
+        <p>Маленькие шаги каждый день. До {MAX_HABITS} привычек, серии и понятный результат.</p>
       </div>
 
       {error && (
         <div className="ts-habit-missing" role="alert">
-          <span>Не удалось загрузить неделю.</span>
+          <span>Не удалось обновить трекер.</span>
           <button className="ts-btn-outline small" onClick={reload}>
             Повторить
           </button>
@@ -158,8 +161,9 @@ export function CabinetHabitsPage() {
           key={form === 'new' ? 'new' : form.id}
           title={form === 'new' ? 'Новые привычки' : 'Изменить привычку'}
           submitLabel={form === 'new' ? 'Добавить' : 'Сохранить'}
-          initial={form === 'new' ? undefined : { title: form.title, weekdays: form.weekdays }}
+          initial={form === 'new' ? undefined : { title: form.title, weekdays: form.weekdays, color: form.color ?? 1 }}
           room={MAX_HABITS - habits.length}
+          taken={habits.map((h) => h.color)}
           onSubmit={async (drafts) => {
             if (form === 'new') await create(drafts);
             else await update(form.id, drafts[0]);
@@ -170,46 +174,87 @@ export function CabinetHabitsPage() {
         />
       )}
 
-      <div className="ts-habits-scroll">
-        <table className="ts-habits-table">
+      <div className="ts-habits-board">
+        <div className="ts-habits-bar">
+          <div className="ts-habits-period" role="group" aria-label="Период">
+            <button
+              className="ts-calendar-arrow"
+              aria-label="Раньше"
+              disabled={days[0] <= firstDay}
+              onClick={() => setEnd(addDays(last, -span))}
+            >
+              ‹
+            </button>
+            <span aria-live="polite">{rangeLabel(days[0], last)}</span>
+            <button
+              className="ts-calendar-arrow"
+              aria-label="Позже"
+              disabled={last >= latest}
+              onClick={() => setEnd(addDays(last, span))}
+            >
+              ›
+            </button>
+          </div>
+          <div className="ts-habits-day">
+            <span className="picked" aria-live="polite">
+              Выбран день: <b>{day === today ? 'сегодня' : dayLabel(day)}</b>
+            </span>
+            <label>
+              <input type="checkbox" checked={dayOff} onChange={(e) => setSkip(day, e.target.checked)} />
+              Пропустить день
+            </label>
+          </div>
+        </div>
+
+        <table className="ts-habits-grid">
           <thead>
             <tr>
-              <th scope="col" className="weekday">
-                <span className="long">День недели</span>
-                <span className="short">День</span>
+              <th scope="col" className="habit">
+                Привычка <span>/ серия</span>
               </th>
-              <th scope="col" className="date">
-                Дата
-              </th>
-              {habits.map((h) => (
-                <th scope="col" key={h.id}>
-                  <button title="Изменить привычку" onClick={() => setForm(h)}>
-                    {h.title}
-                    {!isDaily(h) && <small>{h.weekdays.map((d) => WEEKDAYS_SHORT[d - 1]).join(', ')}</small>}
+              {days.map((d) => (
+                <th scope="col" key={d}>
+                  <button
+                    className={`${d === today ? 'today' : ''}${d === day ? ' picked' : ''}`}
+                    aria-label={`Выбрать день: ${dayLabel(d)}`}
+                    aria-pressed={d === day}
+                    disabled={d > today}
+                    onClick={() => setSelected(d)}
+                  >
+                    {WEEKDAYS_SHORT[weekdayOf(d) - 1]}
+                    <b>{dayParts(d).date}</b>
                   </button>
                 </th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {days.map((day, i) => (
-              <tr key={day} className={day === today ? 'today' : undefined}>
-                <th scope="row" className="weekday">
-                  <span className="long">{WEEKDAYS[i]}</span>
-                  <span className="short">{WEEKDAYS_SHORT[i]}</span>
+            {habits.map((h) => (
+              <tr key={h.id}>
+                <th scope="row" className="habit">
+                  <div>
+                    <i style={{ background: `var(--ts-habit-${h.color})` }} />
+                    <span className="name">
+                      {h.title}
+                      {!isDaily(h) && <small>{h.weekdays.map((d) => WEEKDAYS_SHORT[d - 1]).join(', ')}</small>}
+                    </span>
+                    <HabitStreak days={streak(h, at)} />
+                    <button className="edit" aria-label={`Изменить привычку «${h.title}»`} onClick={() => setForm(h)}>
+                      ⋯
+                    </button>
+                  </div>
                 </th>
-                <td className="date">{dayLabel(day)}</td>
-                {habits.map((h) => {
-                  const state = cellState(h, day, marks, data);
+                {days.map((d) => {
+                  const state = cellState(h, d, at);
                   return (
-                    <td key={h.id}>
+                    <td key={d}>
                       {state !== 'none' && (
                         <button
-                          className={`ts-habit-dot ${state}`}
-                          aria-label={`${h.title}, ${dayLabel(day)}: ${STATE_LABEL[state]}`}
+                          className={`ts-habit-cell ${state}${at.skips.has(d) ? ' off' : ''}`}
+                          aria-label={`${h.title}, ${dayLabel(d)}: ${STATE_LABEL[state]}`}
                           aria-pressed={state === 'done'}
                           disabled={state === 'future'}
-                          onClick={() => toggle(h.id, day, state !== 'done')}
+                          onClick={() => toggle(h.id, d, state !== 'done')}
                         >
                           <span>{STATE_SIGN[state]}</span>
                         </button>
@@ -221,22 +266,47 @@ export function CabinetHabitsPage() {
             ))}
           </tbody>
         </table>
-      </div>
 
-      <div className="ts-habits-actions">
-        <button className="ts-btn-outline" disabled={saving} onClick={save}>
-          Сохранить
-        </button>
-        {habits.length < MAX_HABITS && (
-          <button className="ts-btn-ghost" onClick={() => setForm('new')}>
-            + Добавить привычку
+        <div className="ts-habits-actions">
+          <button className="ts-btn-outline small" disabled={saving} onClick={save}>
+            Сохранить
           </button>
-        )}
+          {habits.length < MAX_HABITS && (
+            <button className="ts-btn-ghost" onClick={() => setForm('new')}>
+              + Добавить привычку
+            </button>
+          )}
+          <span className="count">
+            {habits.length} из {MAX_HABITS}
+          </span>
+          <span className="gap" />
+          {(last < latest || day !== today) && (
+            <button
+              className="ts-btn-ghost"
+              onClick={() => {
+                setEnd(null);
+                setSelected(null);
+              }}
+            >
+              К сегодняшнему дню
+            </button>
+          )}
+          <button
+            className="ts-btn-outline small danger"
+            disabled={!markedOnDay.length}
+            onClick={() => markedOnDay.forEach((h) => toggle(h.id, day, false))}
+          >
+            Очистить день
+          </button>
+        </div>
+        <p className="ts-habits-tip">
+          Нажмите на дату, чтобы выбрать день. Если не до привычек, отметьте «Пропустить день»: серия не прервётся.
+        </p>
       </div>
 
       <section className="ts-habits-result">
         <h2>
-          Эффективность за неделю
+          Эффективность за {span} дней
           {result !== null && <b>{result}%</b>}
         </h2>
         <div className="ts-habit-chart">
@@ -246,7 +316,11 @@ export function CabinetHabitsPage() {
               <div className="track">
                 <div className="bar" style={{ height: `${value ?? 0}%` }} />
               </div>
-              <span className="label">{WEEKDAYS_SHORT[i]}</span>
+              <span className="label">
+                {WEEKDAYS_SHORT[weekdayOf(days[i]) - 1]}
+                <br />
+                {dayParts(days[i]).date}
+              </span>
             </div>
           ))}
         </div>
@@ -254,6 +328,8 @@ export function CabinetHabitsPage() {
           <b>{words.title}</b> {words.text}
         </p>
       </section>
+
+      <HabitCards habits={habits} at={at} onToggle={toggle} />
 
       <HabitReminder remind={data.remind} onChange={setRemind} />
 

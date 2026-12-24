@@ -715,27 +715,38 @@
   .ts-habits-head h1 {
     font-size: 25px;
   }
-  .ts-habits-table .long {
+  .ts-habits-board {
+    padding: 12px;
+  }
+  .ts-habits-period {
+    width: 100%;
+    justify-content: space-between;
+  }
+  /* a habit's name goes over its days, so that the days get the whole width */
+  .ts-habits-grid,
+  .ts-habits-grid thead,
+  .ts-habits-grid tbody {
+    display: block;
+  }
+  .ts-habits-grid tr {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+  .ts-habits-grid th,
+  .ts-habits-grid td {
+    border-left: none;
+  }
+  .ts-habits-grid .habit {
+    grid-column: 1 / -1;
+    width: auto;
+    padding: 3px 4px 3px 12px;
+    border-bottom: none;
+  }
+  .ts-habits-grid thead .habit {
     display: none;
   }
-  .ts-habits-table .short {
-    display: inline;
-  }
-  .ts-habits-table .weekday {
-    width: 52px;
-    min-width: 52px;
-    padding-left: 12px;
-  }
-  .ts-habits-table .date {
-    left: 52px;
-    width: 96px;
-    min-width: 96px;
-    font-size: 14px;
-  }
-  .ts-habits-table thead button {
-    max-width: 110px;
-    padding: 4px 0;
-    font-size: 14px;
+  .ts-habits-actions .gap {
+    flex-basis: 100%;
   }
   .ts-habit-chart {
     gap: 6px;

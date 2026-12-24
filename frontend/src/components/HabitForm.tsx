@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useUI } from '../contexts/UIContext';
 import type { HabitDraft } from '../hooks/useHabits';
-import { EVERY_DAY, WEEKDAYS, WEEKDAYS_SHORT } from '../lib/habits';
+import { EVERY_DAY, freeColor, WEEKDAYS, WEEKDAYS_SHORT } from '../lib/habits';
 
 interface HabitFormProps {
   title: string;
@@ -10,16 +10,20 @@ interface HabitFormProps {
   initial?: HabitDraft;
   /** How many can be added. */
   room?: number;
+  /** Colours of the habits there already are. */
+  taken?: number[];
   onSubmit: (habits: HabitDraft[]) => Promise<void>;
   onCancel: () => void;
   onRemove?: () => void;
 }
 
-const blank = (): HabitDraft => ({ title: '', weekdays: EVERY_DAY });
+const COLOR_NAMES = ['Фиолетовый', 'Оранжевый', 'Бирюзовый', 'Розовый', 'Жёлтый', 'Зелёный', 'Синий'];
 
-export function HabitForm({ title, submitLabel, initial, room = 1, onSubmit, onCancel, onRemove }: HabitFormProps) {
+const blank = (taken: number[]): HabitDraft => ({ title: '', weekdays: EVERY_DAY, color: freeColor(taken) });
+
+export function HabitForm({ title, submitLabel, initial, room = 1, taken = [], onSubmit, onCancel, onRemove }: HabitFormProps) {
   const { flash } = useUI();
-  const [habits, setHabits] = useState<HabitDraft[]>([initial ?? blank()]);
+  const [habits, setHabits] = useState<HabitDraft[]>([initial ?? blank(taken)]);
   const [busy, setBusy] = useState(false);
 
   const patch = (i: number, change: Partial<HabitDraft>) =>
@@ -92,11 +96,24 @@ export function HabitForm({ title, submitLabel, initial, room = 1, onSubmit, onC
               </button>
             ))}
           </div>
+          <div className="ts-own-colors" role="group" aria-label="Цвет">
+            {COLOR_NAMES.map((name, c) => (
+              <button
+                key={name}
+                type="button"
+                className={`ts-own-color${h.color === c + 1 ? ' on' : ''}`}
+                style={{ background: `var(--ts-habit-${c + 1})` }}
+                aria-label={name}
+                aria-pressed={h.color === c + 1}
+                onClick={() => patch(i, { color: c + 1 })}
+              />
+            ))}
+          </div>
         </div>
       ))}
-      {initial && <div className="ts-hint">Если поменять дни недели, прошлые недели пересчитаются по новым дням.</div>}
+      {initial && <div className="ts-hint">Если поменять дни недели, прошлые дни и серия пересчитаются по новым.</div>}
       {!initial && habits.length < room && (
-        <button type="button" className="ts-btn-ghost ts-habit-more" onClick={() => setHabits((prev) => [...prev, blank()])}>
+        <button type="button" className="ts-btn-ghost ts-habit-more" onClick={() => setHabits((prev) => [...prev, blank([...taken, ...prev.map((h) => h.color)])])}>
           + Ещё привычка
         </button>
       )}

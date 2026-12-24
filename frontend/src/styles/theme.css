@@ -38,6 +38,14 @@
   --ts-cat-internship: #c026d3;
   --ts-cat-other: #52525b;
   --ts-cat-fg: #ffffff;
+  /* habit tracker: the colours to choose from */
+  --ts-habit-1: #7c3aed;
+  --ts-habit-2: #ea580c;
+  --ts-habit-3: #0891b2;
+  --ts-habit-4: #db2777;
+  --ts-habit-5: #ca8a04;
+  --ts-habit-6: #16a34a;
+  --ts-habit-7: #1d4ed8;
   --ts-card: 300px;
   /* Fill behind post photos that don't fill the 3:4 slot — brand blue of the top bar,
      with a soft diagonal shade so it doesn't read as a flat block. */
@@ -77,6 +85,13 @@
   --ts-cat-internship: #e879f9;
   --ts-cat-other: #a1a1aa;
   --ts-cat-fg: #141414;
+  --ts-habit-1: #a78bfa;
+  --ts-habit-2: #fb923c;
+  --ts-habit-3: #22d3ee;
+  --ts-habit-4: #f472b6;
+  --ts-habit-5: #facc15;
+  --ts-habit-6: #4ade80;
+  --ts-habit-7: #60a5fa;
 }
 
 :root[data-ts-theme='dark'] .ts-grid-page {

@@ -9,20 +9,31 @@ export interface Habit {
   /** ISO weekdays, 1 = Monday; all seven = every day. */
   weekdays: number[];
   startDay: string;
+  /** 1–7, see --ts-habit-N; null = by the place in the list. */
+  color?: number | null;
 }
 
 export type Remind = 'off' | 'bot' | 'push';
 
-/** Shape of GET /api/habits. `marks` also cover the week before `monday`. */
-export interface HabitWeek {
+/** Shape of GET /api/habits. */
+export interface HabitData {
   /** In Bishkek, whatever the device's clock says. */
   today: string;
-  monday: string;
   /** Blanks up to this day count as missed: «Сохранить» was pressed after it. */
   settledThrough: string | null;
   remind: Remind;
   habits: Habit[];
   marks: { habitId: string; day: string }[];
+  /** Days off. */
+  skips?: string[];
+}
+
+/** What the state of a cell depends on besides the habit itself. */
+export interface TrackerState {
+  today: string;
+  settledThrough: string | null;
+  marks: Set<string>;
+  skips: Set<string>;
 }
 
 export const MAX_HABITS = 7;
@@ -36,39 +47,59 @@ export function addDays(day: string, by: number): string {
 
 export const weekdayOf = (day: string) => new Date(`${day}T00:00:00Z`).getUTCDay() || 7;
 export const mondayOf = (day: string) => addDays(day, 1 - weekdayOf(day));
-export const weekOf = (monday: string) => EVERY_DAY.map((n) => addDays(monday, n - 1));
+/** `count` days in a row, `last` being the last of them. */
+export const daysUpTo = (last: string, count: number) =>
+  Array.from({ length: count }, (_, i) => addDays(last, i + 1 - count));
+export const todayInBishkek = () => new Date(Date.now() + 6 * 3_600_000).toISOString().slice(0, 10);
 
 export function dayLabel(day: string): string {
   const { month, date } = dayParts(day);
   return `${date} ${MONTHS[month - 1]}`;
 }
 
-export function weekLabel(monday: string): string {
-  const sunday = addDays(monday, 6);
-  const sameMonth = monday.slice(0, 7) === sunday.slice(0, 7);
-  return sameMonth ? `${dayParts(monday).date}–${dayLabel(sunday)}` : `${dayLabel(monday)} – ${dayLabel(sunday)}`;
+export function rangeLabel(first: string, last: string): string {
+  const sameMonth = first.slice(0, 7) === last.slice(0, 7);
+  return sameMonth ? `${dayParts(first).date}–${dayLabel(last)}` : `${dayLabel(first)} – ${dayLabel(last)}`;
 }
+
+/** The first colour not taken yet. */
+export const freeColor = (taken: number[]) => EVERY_DAY.find((c) => !taken.includes(c)) ?? 1;
+
+/** Every habit with a colour: its own, or for those made before colours by its place. */
+export const withColors = (habits: Habit[]) => habits.map((h, i) => ({ ...h, color: h.color ?? (i % MAX_HABITS) + 1 }));
 
 export const isDaily = (h: Pick<Habit, 'weekdays'>) => h.weekdays.length === 7;
 
-/** Everyday habits first, those with days of their own in the rightmost columns. */
-export const inColumnOrder = (habits: Habit[]) => [...habits.filter(isDaily), ...habits.filter((h) => !isDaily(h))];
+/** Everyday habits first, those with days of their own at the bottom. */
+export const inRowOrder = <T extends Habit>(habits: T[]) => [...habits.filter(isDaily), ...habits.filter((h) => !isDaily(h))];
 
 export const markKey = (habitId: string, day: string) => `${habitId}:${day}`;
 
-/** none: not planned for the day · blank: can be marked · missed: red · future: not yet */
-export type CellState = 'none' | 'done' | 'blank' | 'missed' | 'future';
+/** none: not planned for the day · blank: can be marked · missed: red · skipped: a day off · future: not yet */
+export type CellState = 'none' | 'done' | 'blank' | 'missed' | 'skipped' | 'future';
 
 export function cellState(
   habit: Habit,
   day: string,
-  marks: Set<string>,
-  { today, settledThrough }: Pick<HabitWeek, 'today' | 'settledThrough'>
+  { today, settledThrough, marks, skips }: TrackerState
 ): CellState {
   if (day < habit.startDay || !habit.weekdays.includes(weekdayOf(day))) return 'none';
   if (day > today) return 'future';
   if (marks.has(markKey(habit.id, day))) return 'done';
+  if (skips.has(day)) return 'skipped';
   return day < today && settledThrough !== null && day <= settledThrough ? 'missed' : 'blank';
+}
+
+/** Planned days kept in a row up to now. Days off do not break it, nor does today while it
+ *  is still blank. */
+export function streak(habit: Habit, at: TrackerState): number {
+  let kept = 0;
+  for (let day = at.today; day >= habit.startDay; day = addDays(day, -1)) {
+    const state = cellState(habit, day, at);
+    if (state === 'done') kept += 1;
+    else if (state === 'missed' || (state === 'blank' && day < at.today)) break;
+  }
+  return kept;
 }
 
 interface Tally {
@@ -76,7 +107,7 @@ interface Tally {
   due: number;
 }
 
-export interface WeekStats extends Tally {
+export interface PeriodStats extends Tally {
   /** Share of the day's habits that were kept, 0–100; null when nothing was due. */
   byDay: (number | null)[];
   /** Blanks on days that are over: neither kept nor saved as missed yet. */
@@ -88,23 +119,18 @@ export interface WeekStats extends Tally {
 export const percent = ({ done, due }: Tally) => (due ? Math.round((done / due) * 100) : null);
 
 /** Today's blanks are not misses yet, so they lower the bar of the day but not the result
- *  of the week. */
-export function weekStats(
-  habits: Habit[],
-  monday: string,
-  marks: Set<string>,
-  at: Pick<HabitWeek, 'today' | 'settledThrough'>
-): WeekStats {
+ *  of the period. */
+export function periodStats(habits: Habit[], days: string[], at: TrackerState): PeriodStats {
   let done = 0;
   let due = 0;
   let undecided = 0;
   const missedBy = new Map<string, number>();
 
-  const byDay = weekOf(monday).map((day) => {
+  const byDay = days.map((day) => {
     const tally: Tally = { done: 0, due: 0 };
     for (const habit of habits) {
-      const state = cellState(habit, day, marks, at);
-      if (state === 'none' || state === 'future') continue;
+      const state = cellState(habit, day, at);
+      if (state === 'none' || state === 'future' || state === 'skipped') continue;
       tally.due += 1;
       if (state === 'done') tally.done += 1;
       else if (day < at.today) {
@@ -124,8 +150,8 @@ export function weekStats(
   return { done, due, byDay, undecided, weakest };
 }
 
-/** The words under the chart. `previous` is the result of the week before, in percent. */
-export function verdict(stats: WeekStats, previous: number | null): { title: string; text: string } {
+/** The words under the chart. `previous` is the result of the same number of days before, in percent. */
+export function verdict(stats: PeriodStats, previous: number | null): { title: string; text: string } {
   if (stats.undecided) {
     return {
       title: 'Есть неотмеченные дни',
@@ -137,7 +163,7 @@ export function verdict(stats: WeekStats, previous: number | null): { title: str
   if (result === 100) return { title: 'Хорошая работа!', text: 'Вы ни разу не пропустили ни одну привычку.' };
 
   const weakest = stats.weakest ? ` Чаще всего пропускали: «${stats.weakest.title}».` : '';
-  const better = previous !== null && result > previous ? ` Это лучше прошлой недели на ${result - previous} п. п.` : '';
+  const better = previous !== null && result > previous ? ` Это лучше предыдущего периода на ${result - previous} п. п.` : '';
   if (result >= 70) return { title: 'Отличный результат!', text: `Почти всё получилось.${better}${weakest}` };
   if (result >= 40) return { title: 'Неплохо, продолжайте', text: `Больше отметок — крепче привычка.${better}${weakest}` };
   return {

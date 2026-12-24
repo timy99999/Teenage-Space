@@ -14,7 +14,7 @@ const MARK_THROTTLE = { default: { limit: 240, ttl: 60000 } };
 export class HabitsController {
   constructor(private readonly habits: HabitsService) {}
 
-  /** `week` is any day of the wanted week; the current one by default. */
+  /** `week` only sets `monday` in the answer, for pages opened before the grid of days. */
   @Get()
   week(@CurrentUser() user: User, @Query('week', DayPipe) week?: string) {
     return this.habits.week(user.id, week);
@@ -36,6 +36,19 @@ export class HabitsController {
   @HttpCode(204)
   setRemind(@CurrentUser() user: User, @Body() dto: RemindDto) {
     return this.habits.setRemind(user.id, dto.remind);
+  }
+
+  /** A day off: its blanks are neither misses nor the end of a streak. */
+  @Put('skips/:day')
+  @HttpCode(204)
+  skip(@CurrentUser() user: User, @Param('day', DayPipe) day: string) {
+    return this.habits.skip(user.id, day);
+  }
+
+  @Delete('skips/:day')
+  @HttpCode(204)
+  unskip(@CurrentUser() user: User, @Param('day', DayPipe) day: string) {
+    return this.habits.unskip(user.id, day);
   }
 
   @Put(':id')

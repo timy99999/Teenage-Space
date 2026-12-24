@@ -8,12 +8,22 @@ interface HabitRow {
   title: string;
   weekdays: number[];
   start_day: string;
+  color: number | null;
 }
 
 /** ISO weekday: 1 = Monday. */
 const weekdayOf = (day: string) => new Date(`${day}T00:00:00Z`).getUTCDay() || 7;
 
-const toRow = (dto: HabitDto) => ({ title: dto.title, weekdays: [...dto.weekdays].sort() });
+/** Newest marks read per habit: also the most rows the database gives in one answer.
+ *  Almost three years of every day, so that long streaks are counted in full. */
+const MARKS_PER_HABIT = 1000;
+const MAX_SKIPS = 1000;
+
+const toRow = (dto: HabitDto) => ({
+  title: dto.title,
+  weekdays: [...dto.weekdays].sort(),
+  ...(dto.color !== undefined && { color: dto.color })
+});
 
 /** The habit tracker. Every query is scoped to the owner: the service-role client
  *  bypasses RLS. */
@@ -21,40 +31,48 @@ const toRow = (dto: HabitDto) => ({ title: dto.title, weekdays: [...dto.weekdays
 export class HabitsService {
   constructor(private readonly supabase: SupabaseService) {}
 
-  /** The habits with the marks of one week and of the week before it, to compare with. */
+  /** The habits with their whole history: the page counts streaks and pages through days itself. */
   async week(userId: string, anyDay?: string) {
     const today = todayInBishkek();
     const day = anyDay ?? today;
     const monday = addDays(day, 1 - weekdayOf(day));
 
-    const [habits, settings] = await Promise.all([
-      this.supabase.client.from('habits').select('id, title, weekdays, start_day').eq('user_id', userId).order('seq'),
-      this.supabase.client.from('habit_settings').select('settled_through, remind').eq('user_id', userId).maybeSingle()
+    const [habits, settings, skips] = await Promise.all([
+      this.supabase.client.from('habits').select('id, title, weekdays, start_day, color').eq('user_id', userId).order('seq'),
+      this.supabase.client.from('habit_settings').select('settled_through, remind').eq('user_id', userId).maybeSingle(),
+      this.supabase.client
+        .from('habit_skips')
+        .select('day')
+        .eq('user_id', userId)
+        .order('day', { ascending: false })
+        .limit(MAX_SKIPS)
     ]);
     if (habits.error) throw habits.error;
     if (settings.error) throw settings.error;
+    if (skips.error) throw skips.error;
     const rows = (habits.data ?? []) as HabitRow[];
 
-    const marks = rows.length
-      ? await this.supabase.client
+    const marks = await Promise.all(
+      rows.map(async (h) => {
+        const { data, error } = await this.supabase.client
           .from('habit_marks')
-          .select('habit_id, day')
-          .in(
-            'habit_id',
-            rows.map((h) => h.id)
-          )
-          .gte('day', addDays(monday, -7))
-          .lte('day', addDays(monday, 6))
-      : { data: [], error: null };
-    if (marks.error) throw marks.error;
+          .select('day')
+          .eq('habit_id', h.id)
+          .order('day', { ascending: false })
+          .limit(MARKS_PER_HABIT);
+        if (error) throw error;
+        return (data ?? []).map((m) => ({ habitId: h.id, day: m.day as string }));
+      })
+    );
 
     return {
       today,
       monday,
       settledThrough: (settings.data?.settled_through as string | undefined) ?? null,
       remind: (settings.data?.remind as Remind | undefined) ?? 'off',
-      habits: rows.map((h) => ({ id: h.id, title: h.title, weekdays: h.weekdays, startDay: h.start_day })),
-      marks: (marks.data ?? []).map((m) => ({ habitId: m.habit_id as string, day: m.day as string }))
+      habits: rows.map((h) => ({ id: h.id, title: h.title, weekdays: h.weekdays, startDay: h.start_day, color: h.color })),
+      marks: marks.flat(),
+      skips: (skips.data ?? []).map((s) => s.day as string)
     };
   }
 
@@ -109,6 +127,19 @@ export class HabitsService {
     if (error) throw error;
   }
 
+  async skip(userId: string, day: string): Promise<void> {
+    if (day > todayInBishkek()) throw new BadRequestException('Этот день ещё не наступил');
+    const { error } = await this.supabase.client
+      .from('habit_skips')
+      .upsert({ user_id: userId, day }, { onConflict: 'user_id,day', ignoreDuplicates: true });
+    if (error) throw error;
+  }
+
+  async unskip(userId: string, day: string): Promise<void> {
+    const { error } = await this.supabase.client.from('habit_skips').delete().eq('user_id', userId).eq('day', day);
+    if (error) throw error;
+  }
+
   /** «Сохранить»: whatever is still blank on the days that are over counts as missed. */
   async settle(userId: string): Promise<void> {
     await this.saveSettings(userId, { settled_through: addDays(todayInBishkek(), -1) });
@@ -126,7 +157,7 @@ export class HabitsService {
   private async own(userId: string, id: string): Promise<HabitRow> {
     const { data, error } = await this.supabase.client
       .from('habits')
-      .select('id, title, weekdays, start_day')
+      .select('id, title, weekdays, start_day, color')
       .eq('id', id)
       .eq('user_id', userId)
       .maybeSingle();

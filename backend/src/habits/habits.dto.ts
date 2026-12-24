@@ -1,6 +1,6 @@
 import { BadRequestException, PipeTransform } from '@nestjs/common';
 import { Transform, Type } from 'class-transformer';
-import { ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsIn, IsInt, IsString, Length, Max, Min, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsIn, IsInt, IsOptional, IsString, Length, Max, Min, ValidateNested } from 'class-validator';
 
 export const MAX_HABITS = 7;
 
@@ -21,6 +21,13 @@ export class HabitDto {
   @Min(1, { each: true })
   @Max(7, { each: true })
   weekdays!: number[];
+
+  /** Number in the site's palette; one per habit of a full tracker. */
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(MAX_HABITS)
+  color?: number;
 }
 
 export class CreateHabitsDto {
