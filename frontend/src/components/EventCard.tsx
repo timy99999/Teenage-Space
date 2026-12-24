@@ -6,11 +6,7 @@ import { CalendarButton } from './CalendarButton';
 import { EventPhoto } from './EventPhoto';
 import { useAuth } from '../contexts/AuthContext';
 import { trackLinkClick } from '../lib/tracking';
-
-function instagramUrl(handle: string): string {
-  if (handle.startsWith('http')) return handle;
-  return `https://instagram.com/${handle.replace(/^@/, '')}`;
-}
+import { instagramUrl, mainLink } from '../lib/eventLinks';
 
 export interface EventCardAdminActions {
   onEdit: () => void;
@@ -38,6 +34,7 @@ export function EventCard({ event, onOpen, isVoteMode, favActive, onToggleFav, r
   const priceLabel = event.price === 'free' ? 'Бесплатно' : event.cost ?? '';
   const deadline = deadlineBadge(event.deadlineDate, { isPast: event.isPast || isVoteMode });
   const { session } = useAuth();
+  const link = mainLink(event);
 
   return (
     <article className="ts-card">
@@ -113,7 +110,7 @@ export function EventCard({ event, onOpen, isVoteMode, favActive, onToggleFav, r
           </div>
         )}
         <div className="ts-card-foot-right">
-          {event.instagram && (
+          {event.instagram && link?.source !== 'instagram' && (
             <a
               href={instagramUrl(event.instagram)}
               target="_blank"
@@ -135,18 +132,19 @@ export function EventCard({ event, onOpen, isVoteMode, favActive, onToggleFav, r
           {deadline && (
             <span className={`ts-deadline-badge ts-deadline-badge--${deadline.tone}`}>{deadline.text}</span>
           )}
-          {event.registrationUrl && (
+          {link && (
             <a
-              href={event.registrationUrl}
+              href={link.url}
               target="_blank"
               rel="noreferrer"
-              className="ts-btn-outline small"
+              className="ts-btn-outline small ts-card-link"
+              title={link.label}
               onClick={(e) => {
                 e.stopPropagation();
-                trackLinkClick('registration', !!session, { targetType: 'event', targetId: event.id });
+                trackLinkClick(link.kind, !!session, { targetType: 'event', targetId: event.id });
               }}
             >
-              Регистрация
+              {link.label}
             </a>
           )}
         </div>

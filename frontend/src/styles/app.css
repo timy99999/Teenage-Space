@@ -1537,6 +1537,12 @@ a.ts-card-organizer:hover {
   flex-shrink: 0;
   white-space: nowrap;
 }
+/* The button can carry a link's own title, which may be long. */
+.ts-card-foot-right .ts-btn-outline.ts-card-link {
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .ts-stars {
   display: flex;
   gap: 3px;

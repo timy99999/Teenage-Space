@@ -1,22 +1,13 @@
 import type { EventItem } from '../types';
 import { CATS, EVENT_MODES, fmtDate, fmtEventWhen, interestLabel } from '../data/constants';
 import { trackLinkClick, type LinkKind } from '../lib/tracking';
+import { instagramUrl, mainLink, telegramUrl } from '../lib/eventLinks';
 import { SITE_URL } from './Seo';
 import { CalendarButton } from './CalendarButton';
 import { ShareButton } from './ShareButton';
 
 // Pieces shared by every full view of an event: the modal / permalink page (EventDetails)
 // and the calendar's full-width block (EventRow).
-
-function telegramUrl(handle: string): string {
-  if (handle.startsWith('http')) return handle;
-  return `https://t.me/${handle.replace(/^@/, '')}`;
-}
-
-function instagramUrl(handle: string): string {
-  if (handle.startsWith('http')) return handle;
-  return `https://instagram.com/${handle.replace(/^@/, '')}`;
-}
 
 export function eventCategoryLabel(event: EventItem): string {
   return (event.categories.length ? event.categories : [event.category])
@@ -56,17 +47,29 @@ export function EventFields({ event }: { event: EventItem }) {
   );
 }
 
+/** The links listed apart from the main button (which may have taken one of them). */
+function otherLinks(event: EventItem) {
+  const taken = mainLink(event)?.source;
+  return {
+    instagram: taken === 'instagram' ? null : event.instagram,
+    telegram: taken === 'telegram' ? null : event.telegram,
+    extra: taken === 'extra' ? event.extraLinks.slice(1) : event.extraLinks
+  };
+}
+
 export function hasEventLinks(event: EventItem): boolean {
-  return !!event.instagram || !!event.telegram || event.extraLinks.length > 0;
+  const { instagram, telegram, extra } = otherLinks(event);
+  return !!instagram || !!telegram || extra.length > 0;
 }
 
 export function EventLinks({ event, loggedIn }: { event: EventItem; loggedIn: boolean }) {
   const track = (kind: LinkKind) => trackLinkClick(kind, loggedIn, { targetType: 'event', targetId: event.id });
+  const { instagram, telegram, extra } = otherLinks(event);
   return (
     <>
-      {event.instagram && (
+      {instagram && (
         <a
-          href={instagramUrl(event.instagram)}
+          href={instagramUrl(instagram)}
           target="_blank"
           rel="noreferrer"
           className="ts-pill-link ghost insta"
@@ -75,9 +78,9 @@ export function EventLinks({ event, loggedIn }: { event: EventItem; loggedIn: bo
           Instagram
         </a>
       )}
-      {event.telegram && (
+      {telegram && (
         <a
-          href={telegramUrl(event.telegram)}
+          href={telegramUrl(telegram)}
           target="_blank"
           rel="noreferrer"
           className="ts-pill-link ghost"
@@ -86,7 +89,7 @@ export function EventLinks({ event, loggedIn }: { event: EventItem; loggedIn: bo
           Telegram
         </a>
       )}
-      {event.extraLinks.map((link, i) => (
+      {extra.map((link, i) => (
         <a
           key={i}
           href={link.url}
@@ -109,8 +112,9 @@ interface EventActionsProps {
   loggedIn: boolean;
 }
 
-/** Favourite, share, personal calendar, register. */
+/** Favourite, share, personal calendar, register (or the link filled in instead). */
 export function EventActions({ event, fav, onToggleFav, loggedIn }: EventActionsProps) {
+  const link = mainLink(event);
   return (
     <>
       <button
@@ -124,15 +128,15 @@ export function EventActions({ event, fav, onToggleFav, loggedIn }: EventActions
       </button>
       <ShareButton url={`${SITE_URL}/opportunities/event/${event.id}`} title={event.title} />
       <CalendarButton event={event} labelled />
-      {event.registrationUrl && (
+      {link && (
         <a
-          href={event.registrationUrl}
+          href={link.url}
           target="_blank"
           rel="noreferrer"
           className="ts-pill-link"
-          onClick={() => trackLinkClick('registration', loggedIn, { targetType: 'event', targetId: event.id })}
+          onClick={() => trackLinkClick(link.kind, loggedIn, { targetType: 'event', targetId: event.id })}
         >
-          Регистрация
+          {link.label}
         </a>
       )}
     </>
