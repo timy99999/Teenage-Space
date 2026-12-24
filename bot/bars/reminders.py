@@ -14,7 +14,7 @@ from typing import Any
 from aiogram import Bot
 from aiogram.exceptions import TelegramForbiddenError
 
-from .catalog import catalog, is_open, parse_date
+from .catalog import bishkek_today, catalog, is_open, parse_date
 from .config import get_settings
 from .formatting import event_keyboard, site_url
 from .plans import due_reminders, mark_failed, mark_sent
@@ -23,6 +23,7 @@ from .vocab import MONTHS_GENITIVE, THEMES
 logger = logging.getLogger(__name__)
 
 RECOMMENDATION = "recommendation"
+HABITS = "habits"
 # event_keyboard gives each event a button row; past five the message is a wall.
 MAX_RECOMMENDED = 5
 
@@ -48,6 +49,13 @@ def _render(kind: str, payload: dict[str, Any]) -> str:
     if kind == "plan_step":
         step = payload.get("title", "шаг плана")
         return f"Напоминание по плану: <b>{step}</b>.\nОтметить выполненное можно в /plan"
+
+    if kind == HABITS:
+        url = f"{get_settings().site_url.rstrip('/')}/cabinet/habits"
+        return (
+            "Сегодня в трекере привычек отмечено не всё. Заполни таблицу за день.\n"
+            f'<a href="{html.escape(url)}">Открыть трекер</a>'
+        )
 
     return f"Напоминание: {title}"
 
@@ -134,6 +142,10 @@ async def dispatch(bot: Bot) -> int:
             recommendations.setdefault(row["chat_id"], []).append(row)
             continue
         payload = row.get("payload") or {}
+        if row["kind"] == HABITS and payload.get("day") != bishkek_today().isoformat():
+            # Held up overnight: "today" would now mean another day.
+            await mark_sent(str(row["id"]))
+            continue
         text = _render(row["kind"], payload)
         url = _keyboard_url(payload)
         if url:

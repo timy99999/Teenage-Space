@@ -3661,3 +3661,266 @@ img.ts-photo-main {
 .ts-install-steps li + li {
   margin-top: 8px;
 }
+
+/* ---- habit tracker ---- */
+.ts-habits {
+  padding: 22px 34px 60px;
+  font-family: 'Open Sans', sans-serif;
+}
+.ts-habits-start {
+  padding: 60px 0;
+  text-align: center;
+}
+.ts-habits-start p {
+  max-width: 460px;
+  margin: 0 auto 22px;
+  line-height: 1.5;
+}
+.ts-habits-head,
+.ts-habits-week,
+.ts-habits-actions,
+.ts-habit-missing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+.ts-habits-head {
+  justify-content: space-between;
+}
+.ts-habits-head h1 {
+  margin: 0;
+  font-family: 'Bryndan Write', 'Comfortaa', sans-serif;
+  font-size: 30px;
+  color: var(--ts-blue);
+}
+.ts-habits-week span {
+  min-width: 170px;
+  text-align: center;
+  font-weight: 600;
+}
+.ts-habits-week button {
+  cursor: pointer;
+}
+.ts-habits-week button:disabled {
+  opacity: 0.35;
+  pointer-events: none;
+}
+.ts-habits-scroll {
+  margin-top: 18px;
+  overflow-x: auto;
+  border: 1px solid var(--ts-line);
+  border-radius: 16px;
+  background: var(--ts-surface);
+}
+.ts-habits-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 15px;
+}
+.ts-habits-table th,
+.ts-habits-table td {
+  min-width: 92px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--ts-line);
+  text-align: center;
+  font-weight: 400;
+}
+.ts-habits-table tbody tr:last-child > * {
+  border-bottom: none;
+}
+.ts-habits-table thead th {
+  font-weight: 700;
+  vertical-align: bottom;
+}
+/* the day stays in sight while the habits scroll sideways */
+.ts-habits-table .weekday,
+.ts-habits-table .date {
+  position: sticky;
+  z-index: 1;
+  background: var(--ts-surface);
+  text-align: left;
+  white-space: nowrap;
+}
+.ts-habits-table .weekday {
+  left: 0;
+  box-sizing: border-box;
+  width: 140px;
+  min-width: 140px;
+  padding-left: 18px;
+}
+.ts-habits-table .date {
+  left: 140px;
+  box-sizing: border-box;
+  width: 120px;
+  min-width: 120px;
+}
+.ts-habits-table .short {
+  display: none;
+}
+.ts-habits-table tr.today .weekday,
+.ts-habits-table tr.today .date {
+  font-weight: 700;
+  color: var(--ts-chip-active);
+}
+.ts-habits-table thead button {
+  max-width: 150px;
+  padding: 4px 6px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  line-height: 1.25;
+  overflow-wrap: break-word;
+  cursor: pointer;
+}
+.ts-habits-table thead button:hover {
+  background: var(--ts-surface2);
+}
+.ts-habits-table small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ts-muted);
+}
+/* the button is a finger wide, the dot inside it smaller */
+.ts-habit-dot {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+.ts-habit-dot span {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--ts-muted);
+  border-radius: 50%;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  transition: background 0.15s, border-color 0.15s;
+}
+.ts-habit-dot.done span {
+  border-color: #15803d;
+  background: #15803d;
+}
+.ts-habit-dot.missed span {
+  border-color: #dc2626;
+  background: #dc2626;
+}
+.ts-habit-dot.future {
+  opacity: 0.35;
+  cursor: default;
+}
+.ts-habits button:focus-visible {
+  outline: 2px solid var(--ts-violet);
+  outline-offset: 2px;
+}
+.ts-habits-actions {
+  margin-top: 18px;
+}
+.ts-habits-result {
+  margin-top: 34px;
+}
+.ts-habits-result h2,
+.ts-habit-form h2 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0;
+  font-size: 19px;
+}
+.ts-habits-result h2 b {
+  color: var(--ts-chip-active);
+}
+.ts-habit-chart {
+  display: flex;
+  gap: 12px;
+  max-width: 620px;
+  margin-top: 16px;
+}
+.ts-habit-chart .col {
+  flex: 1;
+  text-align: center;
+  font-size: 13px;
+}
+.ts-habit-chart .track {
+  display: flex;
+  align-items: flex-end;
+  height: 120px;
+  margin: 6px 0;
+  border-radius: 8px;
+  background: var(--ts-surface2);
+  overflow: hidden;
+}
+.ts-habit-chart .bar {
+  width: 100%;
+  background: var(--ts-violet);
+  transition: height 0.25s;
+}
+.ts-habit-chart .label {
+  color: var(--ts-muted);
+}
+.ts-habits-result .words {
+  max-width: 620px;
+  margin: 16px 0 0;
+  line-height: 1.5;
+}
+.ts-habits-result .words b {
+  display: block;
+}
+.ts-habit-remind {
+  max-width: 620px;
+  margin-top: 30px;
+}
+.ts-habit-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ts-habit-days button {
+  min-width: 44px;
+  padding: 9px 12px;
+  border: 1px solid var(--ts-chip-border);
+  border-radius: 999px;
+  background: var(--ts-chip-bg);
+  color: var(--ts-fg);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.ts-habit-days button.on {
+  border-color: var(--ts-chip-active);
+  background: var(--ts-chip-active);
+  color: var(--ts-chip-active-fg);
+}
+.ts-habit-missing {
+  margin-top: 14px;
+  font-size: 14.5px;
+}
+.ts-habit-draft {
+  display: grid;
+  gap: 10px;
+}
+.ts-habit-draft-name {
+  display: flex;
+  gap: 8px;
+}
+.ts-habit-draft-name .ts-input {
+  flex: 1;
+  min-width: 0;
+}
+.ts-habit-more {
+  align-self: flex-start;
+}

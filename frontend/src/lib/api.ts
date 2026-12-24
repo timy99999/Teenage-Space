@@ -19,8 +19,8 @@ async function authHeader(): Promise<Record<string, string>> {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const auth = await authHeader();
+async function request<T>(path: string, { token, ...init }: RequestInit & { token?: string } = {}): Promise<T> {
+  const auth = token ? { Authorization: `Bearer ${token}` } : await authHeader();
   let res: Response;
   try {
     res = await fetch(`${BASE}${path}`, {
@@ -28,7 +28,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       headers: {
         'Content-Type': 'application/json',
         ...auth,
-        ...(init?.headers ?? {})
+        ...(init.headers ?? {})
       }
     });
   } catch (err) {
@@ -46,14 +46,22 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+/** keepalive: the request is finished even if the page is being closed. */
+interface SendOptions {
+  keepalive?: boolean;
+  /** Sends at once instead of asking for the session first: a closing page has no time
+   *  for that. */
+  token?: string;
+}
+
 export const api = {
   get: <T>(path: string, opts?: { noCache?: boolean }) =>
     request<T>(path, { method: 'GET', cache: opts?.noCache ? 'no-store' : undefined }),
-  post: <T>(path: string, body?: unknown) =>
-    request<T>(path, { method: 'POST', body: body ? JSON.stringify(body) : undefined }),
-  put: <T>(path: string, body?: unknown) =>
-    request<T>(path, { method: 'PUT', body: body ? JSON.stringify(body) : undefined }),
+  post: <T>(path: string, body?: unknown, opts?: SendOptions) =>
+    request<T>(path, { ...opts, method: 'POST', body: body ? JSON.stringify(body) : undefined }),
+  put: <T>(path: string, body?: unknown, opts?: SendOptions) =>
+    request<T>(path, { ...opts, method: 'PUT', body: body ? JSON.stringify(body) : undefined }),
   patch: <T>(path: string, body?: unknown) =>
     request<T>(path, { method: 'PATCH', body: body ? JSON.stringify(body) : undefined }),
-  del: <T>(path: string) => request<T>(path, { method: 'DELETE' })
+  del: <T>(path: string, opts?: SendOptions) => request<T>(path, { ...opts, method: 'DELETE' })
 };

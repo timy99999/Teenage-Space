@@ -109,6 +109,17 @@ class TestDispatch:
         assert bot.messages[0][1].startswith("Завтра")
 
 
+    async def test_habit_reminder_goes_out_only_on_its_own_day(self, queue, today):
+        fresh = {"id": "a", "chat_id": 1, "kind": "habits", "payload": {"day": today.isoformat()}}
+        stale = {**fresh, "id": "b", "payload": {"day": (today - timedelta(days=1)).isoformat()}}
+        queue.rows = [fresh, stale]
+        bot = FakeBot()
+
+        assert await reminders.dispatch(bot) == 1
+        assert "/cabinet/habits" in bot.messages[0][1]
+        assert sorted(queue.sent) == ["a", "b"]
+
+
 def test_titles_are_escaped():
     text = render_recommendations([({"id": "x", "title": "A <b> & B"}, ["it"])])
     assert "A &lt;b&gt; &amp; B" in text

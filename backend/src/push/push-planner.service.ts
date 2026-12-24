@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
-import { BISHKEK_UTC_OFFSET_MS, todayInBishkek } from '../common/bishkek';
+import { addDays, BISHKEK_UTC_OFFSET_MS, bishkekTime, todayInBishkek } from '../common/bishkek';
 import { EventRow, mapEvent } from '../common/mappers';
 import { QUIET_FROM_HOUR } from '../common/quiet-hours';
 import { ageFrom, matchEvent } from '../recommendations/matcher';
@@ -25,15 +25,6 @@ const TOMORROW_HOUR = 18;
 const SETTLE_MS = 10 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const PAGE = 1000;
-
-/** The moment it is `hour` o'clock in Bishkek on `day` (YYYY-MM-DD). */
-export function bishkekTime(day: string, hour: number): Date {
-  return new Date(Date.parse(`${day}T00:00:00Z`) + hour * 60 * 60 * 1000 - BISHKEK_UTC_OFFSET_MS);
-}
-
-export function addDays(day: string, days: number): string {
-  return new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
-}
 
 /**
  * Decides what to notify about, once a day per kind, and puts it in push_queue.

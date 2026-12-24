@@ -1,5 +1,5 @@
 /** What a notification says and where it leads. Texts show on a locked screen, so what
- *  people write in their own calendar must never get in here. */
+ *  people write in their own calendar or habit tracker must never get in here. */
 export interface PushPayload {
   title: string;
   body: string;
@@ -73,6 +73,11 @@ export function recommendationMessage(events: EventRef[]): PushPayload {
     body: titles(events),
     url: n === 1 ? eventUrl(events[0]) : '/opportunities'
   };
+}
+
+/** Says nothing of which habits they are. */
+export function habitsMessage(): PushPayload {
+  return { title: 'Трекер привычек', body: 'Сегодня отмечено не всё. Заполните таблицу за день', url: '/cabinet/habits' };
 }
 
 export function submissionMessage(title: string, publishedEventId: string | null): PushPayload {

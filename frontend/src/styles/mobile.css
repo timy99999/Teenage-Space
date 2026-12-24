@@ -710,6 +710,37 @@
   .ts-cabinet-note {
     margin: 14px 14px 0;
   }
+  .ts-habits {
+    padding: 16px 14px 40px;
+  }
+  .ts-habits-head h1 {
+    font-size: 25px;
+  }
+  .ts-habits-table .long {
+    display: none;
+  }
+  .ts-habits-table .short {
+    display: inline;
+  }
+  .ts-habits-table .weekday {
+    width: 52px;
+    min-width: 52px;
+    padding-left: 12px;
+  }
+  .ts-habits-table .date {
+    left: 52px;
+    width: 96px;
+    min-width: 96px;
+    font-size: 14px;
+  }
+  .ts-habits-table thead button {
+    max-width: 110px;
+    padding: 4px 0;
+    font-size: 14px;
+  }
+  .ts-habit-chart {
+    gap: 6px;
+  }
 
   .ts-policy-notice {
     bottom: calc(62px + env(safe-area-inset-bottom, 0px) + 12px);

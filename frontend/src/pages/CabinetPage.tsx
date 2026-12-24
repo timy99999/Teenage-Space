@@ -7,7 +7,10 @@ import { trackFeature } from '../lib/tracking';
 
 /** Pages of the personal cabinet, in header order. A new one also needs its <Route>
  *  under "cabinet" in App.tsx. */
-const TABS = [{ to: '/cabinet/calendar', label: 'Календарь' }];
+const TABS = [
+  { to: '/cabinet/calendar', label: 'Календарь' },
+  { to: '/cabinet/habits', label: 'Привычки' }
+];
 
 export function CabinetPage() {
   const { session, loading } = useAuth();

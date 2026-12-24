@@ -33,6 +33,9 @@ const EducationPage = lazy(() => import('./pages/EducationPage').then((m) => ({ 
 const ArticlePage = lazy(() => import('./pages/ArticlePage').then((m) => ({ default: m.ArticlePage })));
 const EventPage = lazy(() => import('./pages/EventPage').then((m) => ({ default: m.EventPage })));
 const CabinetPage = lazy(() => import('./pages/CabinetPage').then((m) => ({ default: m.CabinetPage })));
+const CabinetHabitsPage = lazy(() =>
+  import('./pages/CabinetHabitsPage').then((m) => ({ default: m.CabinetHabitsPage }))
+);
 const CabinetCalendarPage = lazy(() =>
   import('./pages/CabinetCalendarPage').then((m) => ({ default: m.CabinetCalendarPage }))
 );
@@ -185,6 +188,7 @@ export default function App() {
           <Route path="cabinet" element={<CabinetPage />}>
             <Route index element={<Navigate to="/cabinet/calendar" replace />} />
             <Route path="calendar" element={<CabinetCalendarPage />} />
+            <Route path="habits" element={<CabinetHabitsPage />} />
           </Route>
           <Route path="profile" element={<ProfilePage />} />
           <Route path="profile/edit" element={<EditAccountPage />} />
