@@ -40,6 +40,7 @@ THEMES: dict[str, str] = {
     "social_startups": "Стартапы и социальное предпринимательство",
     "cybersecurity": "Кибербезопасность",
     "essay": "Эссе и писательское мастерство",
+    "admission": "Поступление за границу",
 }
 
 MONTHS_GENITIVE = [

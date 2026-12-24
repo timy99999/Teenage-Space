@@ -74,7 +74,7 @@ async def search_events(
             hackathon, olympiad, summer, internship, other). Не указывай, если пользователь не сузил тему.
         themes: темы каталога (volunteering, eco, business, it, ai, media, design, science, mun,
             speaking, exchange, summer, projects, innovation, social_startups, cybersecurity,
-            essay). Можно несколько близких сразу: для «IT» — it, ai, cybersecurity. Тема
+            essay, admission). Можно несколько близких сразу: для «IT» — it, ai, cybersecurity. Тема
             проставлена не у всех мероприятий, поэтому указывай её, только если она явно названа.
         age: возраст участника в годах.
         price: 'free' или 'paid'.

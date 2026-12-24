@@ -405,7 +405,7 @@ export function GridPage({ mode, seo }: { mode: GridMode; seo?: GridSeoOverride 
           <div className="ts-filters">
             <div className="ts-filter-group">
               <div className="ts-filter-label">Тема</div>
-              <div className="ts-filter-chips grid-2">
+              <div className="ts-filter-chips grid-2 themes">
                 {THEME_FILTERS.map((t) => (
                   <Chip key={t.key} label={t.label} small onGrey active={fThemes.includes(t.key)} onClick={() => toggleTheme(t.key)} />
                 ))}

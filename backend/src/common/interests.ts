@@ -25,7 +25,8 @@ export const INTEREST_KEYS = [
   'innovation',
   'social_startups',
   'cybersecurity',
-  'essay'
+  'essay',
+  'admission'
 ] as const;
 
 export type InterestKey = (typeof INTEREST_KEYS)[number];

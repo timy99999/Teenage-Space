@@ -52,7 +52,8 @@ export const INTERESTS: CategoryDef[] = [
   { key: 'innovation', label: 'Инновации и технологии' },
   { key: 'social_startups', label: 'Стартапы и социальное предпринимательство' },
   { key: 'cybersecurity', label: 'Кибербезопасность' },
-  { key: 'essay', label: 'Эссе и писательское мастерство' }
+  { key: 'essay', label: 'Эссе и писательское мастерство' },
+  { key: 'admission', label: 'Поступление за границу' }
 ];
 
 export function interestLabel(key: string): string {
@@ -67,7 +68,8 @@ export const THEME_FILTERS: (CategoryDef & { themes: string[] })[] = [
   { key: 'mun', label: 'MUN', themes: ['mun'] },
   { key: 'debate', label: 'Дебаты', themes: ['speaking'] },
   { key: 'essay', label: 'Эссе', themes: ['essay'] },
-  { key: 'media', label: 'Медиа', themes: ['media'] }
+  { key: 'media', label: 'Медиа', themes: ['media'] },
+  { key: 'admission', label: 'Поступление за границу', themes: ['admission'] }
 ];
 
 /** Where an event takes place. Several at once = hybrid. */
