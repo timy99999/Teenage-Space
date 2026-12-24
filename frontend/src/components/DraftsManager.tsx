@@ -15,15 +15,14 @@ function isOver(e: EventItem): boolean {
   return !!last && last < todayInBishkek();
 }
 
-/** Every link the event will have on the site, plus the page it was found on. */
-function draftLinks({ event: e, sourceUrl }: EventDraft): { label: string; url: string }[] {
+/** Every link the event will have on the site. */
+function draftLinks({ event: e }: EventDraft): { label: string; url: string }[] {
   const links = [
     { label: 'Регистрация', url: e.registrationUrl },
     ...e.extraLinks.map((l) => ({ label: l.title || 'Ссылка', url: l.url })),
     { label: 'Telegram', url: e.telegram && telegramUrl(e.telegram) },
     { label: 'Instagram', url: e.instagram && instagramUrl(e.instagram) },
-    { label: 'Организатор', url: e.organizerUrl },
-    { label: 'Где найдено', url: sourceUrl }
+    { label: 'Организатор', url: e.organizerUrl }
   ];
   const seen = new Set<string>();
   return links.filter((l): l is { label: string; url: string } => {
@@ -33,6 +32,38 @@ function draftLinks({ event: e, sourceUrl }: EventDraft): { label: string; url: 
   });
 }
 
+/** Can go to the site as is: nothing required is empty and it is not over yet. */
+function isReady(d: EventDraft): boolean {
+  return !d.missing?.length && !isOver(d.event);
+}
+
+/** Above the photo: where the event was found and what still has to be filled in. */
+function DraftHeader({ draft: d }: { draft: EventDraft }) {
+  return (
+    <div className="ts-draft-head">
+      {d.sourceUrl ? (
+        <a className="ts-draft-source" href={d.sourceUrl} target="_blank" rel="noopener noreferrer" title={d.sourceUrl}>
+          Источник: {d.sourceUrl.replace(/^https?:\/\/(www\.)?/, '')} ↗
+        </a>
+      ) : (
+        <span className="ts-draft-source">Источник не указан</span>
+      )}
+      {isOver(d.event) && <div className="ts-draft-note missing">Дата прошла</div>}
+      {!!d.missing?.length && (
+        <div className="ts-draft-note missing">
+          <b>Не хватает:</b> {d.missing.join(', ')}
+        </div>
+      )}
+      {!!d.optional?.length && (
+        <div className="ts-draft-note optional">
+          <b>Можно дополнить:</b> {d.optional.join(', ')}
+        </div>
+      )}
+      {isReady(d) && !d.optional?.length && <div className="ts-draft-note ready">Всё заполнено</div>}
+    </div>
+  );
+}
+
 export function DraftsManager() {
   const { flash } = useUI();
   const [drafts, setDrafts] = useState<EventDraft[] | null>(null);
@@ -40,6 +71,10 @@ export function DraftsManager() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [editTarget, setEditTarget] = useState<EventDraft | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<EventDraft | null>(null);
+
+  const [confirmAll, setConfirmAll] = useState(false);
+  /** How many drafts "publish all" has gone through; null when it is not running. */
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
 
   const reload = useCallback(async () => {
     try {
@@ -67,35 +102,65 @@ export function DraftsManager() {
     }
   }
 
+  /** One by one, so a draft that fails does not stop the rest. */
+  async function publishAll(list: EventDraft[]) {
+    const failed: string[] = [];
+    for (const [i, d] of list.entries()) {
+      setProgress({ done: i, total: list.length });
+      try {
+        await api.post(`/admin/drafts/${d.id}/publish`);
+      } catch {
+        failed.push(`«${d.event.title}»`);
+      }
+    }
+    await reload();
+    setProgress(null);
+    const ok = list.length - failed.length;
+    flash(failed.length ? `Опубликовано: ${ok}. Не получилось: ${failed.join(', ')}` : `Опубликовано: ${ok}`);
+  }
+
   if (!drafts) {
     return <div className="ts-center-note">{failed ? 'Не удалось загрузить черновики' : 'Загрузка...'}</div>;
   }
+
+  const ready = drafts.filter(isReady);
+  const skipped = drafts.length - ready.length;
 
   return (
     <section style={{ marginTop: 20 }}>
       <div className="desc" style={{ marginBottom: 18 }}>
         Найденные мероприятия. На сайте их не видно, пока вы не нажмёте «Опубликовать».
       </div>
+      {drafts.length > 0 && (
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, marginBottom: 18 }}>
+          <button
+            className="ts-btn-outline small"
+            disabled={!ready.length || !!progress || !!busyId}
+            onClick={() => setConfirmAll(true)}
+          >
+            {progress ? `Публикую ${progress.done + 1} из ${progress.total}...` : `Опубликовать все черновики (${ready.length})`}
+          </button>
+          {skipped > 0 && !progress && (
+            <span className="desc">Ещё не готовы: {skipped}. Что в них добавить, написано сверху карточки.</span>
+          )}
+        </div>
+      )}
       <div className="ts-card-grid" style={{ padding: 0 }}>
         {drafts.map((d) => {
-          const busy = busyId === d.id;
+          const busy = busyId === d.id || !!progress;
           return (
             <EventCard
               key={d.id}
               event={d.event}
-              onOpen={() => setEditTarget(d)}
+              onOpen={() => !busy && setEditTarget(d)}
               isVoteMode={false}
               favActive={false}
               onToggleFav={noop}
               rating={0}
               onRate={noop}
+              header={<DraftHeader draft={d} />}
               footer={
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8, width: '100%' }}>
-                  {isOver(d.event) && (
-                    <div>
-                      <span className="ts-badge rejected">Дата прошла</span>
-                    </div>
-                  )}
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                     {draftLinks(d).map((l) => (
                       <a
@@ -111,19 +176,6 @@ export function DraftsManager() {
                       </a>
                     ))}
                   </div>
-                  {!!d.missing?.length && (
-                    <div style={{ fontSize: 13, lineHeight: 1.4, color: '#d64545' }}>
-                      <b>Не хватает:</b> {d.missing.join(', ')}
-                    </div>
-                  )}
-                  {!!d.optional?.length && (
-                    <div style={{ fontSize: 13, lineHeight: 1.4 }}>
-                      <b>Можно дополнить:</b> {d.optional.join(', ')}
-                    </div>
-                  )}
-                  {d.missing?.length === 0 && (
-                    <div style={{ fontSize: 13, lineHeight: 1.4 }}>Всё нужное заполнено</div>
-                  )}
                   <button
                     className="ts-btn-outline small"
                     disabled={busy}
@@ -165,6 +217,19 @@ export function DraftsManager() {
           onSaved={() => {
             reload();
           }}
+        />
+      )}
+
+      {confirmAll && (
+        <ConfirmDialog
+          title="Опубликовать все черновики?"
+          message={`На сайте появятся мероприятия: ${ready.length}.${skipped ? ` Останутся в черновиках, потому что не хватает данных или дата прошла: ${skipped}.` : ''}`}
+          confirmLabel="Опубликовать"
+          onConfirm={() => {
+            setConfirmAll(false);
+            publishAll(ready);
+          }}
+          onCancel={() => setConfirmAll(false)}
         />
       )}
 

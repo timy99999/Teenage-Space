@@ -30,9 +30,11 @@ interface EventCardProps {
   priority?: boolean;
   /** Replaces the usual bottom row (favourite, calendar, links). */
   footer?: ReactNode;
+  /** Shown above the photo. */
+  header?: ReactNode;
 }
 
-export function EventCard({ event, onOpen, isVoteMode, favActive, onToggleFav, rating, onRate, admin, viewCount, priority, footer }: EventCardProps) {
+export function EventCard({ event, onOpen, isVoteMode, favActive, onToggleFav, rating, onRate, admin, viewCount, priority, footer, header }: EventCardProps) {
   const priceLabel = event.price === 'free' ? 'Бесплатно' : event.cost ?? '';
   const deadline = deadlineBadge(event.deadlineDate, { isPast: event.isPast || isVoteMode });
   const { session } = useAuth();
@@ -40,6 +42,7 @@ export function EventCard({ event, onOpen, isVoteMode, favActive, onToggleFav, r
 
   return (
     <article className="ts-card">
+      {header}
       <div className="ts-card-img-wrap">
         <button className="ts-card-img" onClick={onOpen}>
           <EventPhoto src={event.imageUrl} alt={event.title} priority={priority} />

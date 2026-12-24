@@ -1427,6 +1427,41 @@ a.ts-card-organizer:hover {
 .ts-card-menu-dropdown button.danger {
   color: #d64545;
 }
+/* Admin drafts: the strip above the photo (see DraftsManager). */
+.ts-draft-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  font-family: 'Open Sans', sans-serif;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.ts-draft-source {
+  color: var(--ts-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+a.ts-draft-source {
+  color: var(--ts-blue);
+}
+.ts-draft-note {
+  padding: 7px 10px;
+  border-radius: 8px;
+}
+.ts-draft-note.missing {
+  background: #fee2e2;
+  color: #991b1b;
+}
+.ts-draft-note.optional {
+  background: #ffedd5;
+  color: #9a3412;
+}
+.ts-draft-note.ready {
+  background: #dcfce7;
+  color: #166534;
+}
 .ts-card-body {
   padding: 13px 14px 6px;
   cursor: pointer;
