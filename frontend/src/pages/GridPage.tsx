@@ -13,6 +13,7 @@ import { CATEGORY_SEO, categoryJsonLd } from '../data/categorySeo';
 import { CATS, EVENT_MODES, NAV_CATS, THEME_FILTERS, TITLES, plural, themesForFilters } from '../data/constants';
 import { EventCalendar } from '../components/EventCalendar';
 import { EventCard } from '../components/EventCard';
+import { MobileSignup } from '../components/MobileSignup';
 import { NewsCard } from '../components/NewsCard';
 import { Chip } from '../components/Chip';
 import { CardSizeSlider } from '../components/CardSizeSlider';
@@ -501,12 +502,7 @@ export function GridPage({ mode, seo }: { mode: GridMode; seo?: GridSeoOverride 
         )}
       </div>
 
-      {isOpps && !authLoading && !session && (
-        <aside className="ts-mobile-signup" aria-label="Регистрация">
-          <p>Сохраняйте мероприятия и получайте рекомендации</p>
-          <button onClick={() => navigate('/auth', { state: { view: 'reg1' } })}>Зарегистрироваться</button>
-        </aside>
-      )}
+      {isOpps && !authLoading && !session && <MobileSignup />}
 
       {isOpps && (
         <div className="ts-catalog-toolbar">

@@ -7,6 +7,7 @@
 .ts-bottomnav,
 .ts-mobile-topbar,
 .ts-mobile-signup,
+.ts-mobile-signup-folded,
 .ts-mobile-filter-overlay,
 .ts-account-links,
 .ts-edu-mobile-head {
@@ -403,32 +404,56 @@
 
   /* guests only, right under the top bar */
   .ts-mobile-signup {
-    display: flex;
-    align-items: center;
-    gap: 12px;
+    display: grid;
+    grid-template-columns: 1fr 44px;
     margin: 12px 16px 0;
-    padding: 12px 14px;
+    padding: 0 0 14px 14px;
     border: 1px solid var(--ts-violet);
     border-radius: 16px;
     background: rgba(139, 92, 246, 0.1);
     font-family: 'Open Sans', sans-serif;
   }
   .ts-mobile-signup p {
-    flex: 1;
-    min-width: 0;
     margin: 0;
-    font-size: 13px;
+    padding: 12px 0 10px;
+    font-size: 14px;
     line-height: 1.35;
   }
-  .ts-mobile-signup button {
-    flex: none;
+  .ts-mobile-signup .fold {
+    height: 44px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--ts-muted);
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .ts-mobile-signup .go {
+    grid-column: 1 / -1;
     min-height: 44px;
-    padding: 0 14px;
+    margin-right: 14px;
     border: none;
     border-radius: 999px;
     background: #7c3aed;
     color: #fff;
-    font-size: 13.5px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .ts-mobile-signup-folded {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    margin: 0;
+    border: none;
+    border-bottom: 1px solid var(--ts-line);
+    background: rgba(139, 92, 246, 0.1);
+    color: var(--ts-chip-active);
+    font-family: 'Open Sans', sans-serif;
+    font-size: 14px;
     font-weight: 600;
     cursor: pointer;
   }
