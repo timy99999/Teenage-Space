@@ -22,6 +22,8 @@ function mapDraft({ id, payload: p, source_url }: DraftRow) {
   return {
     id,
     sourceUrl: source_url,
+    missing: missingFields(p),
+    optional: optionalFields(p),
     event: {
       id,
       title: p.title ?? '',
@@ -59,6 +61,7 @@ function mapDraft({ id, payload: p, source_url }: DraftRow) {
   };
 }
 
+/** Without these a draft cannot be published. */
 function missingFields(p: Payload): string[] {
   const missing: string[] = [];
   if (!p.imageUrl) missing.push('фото');
@@ -70,6 +73,16 @@ function missingFields(p: Payload): string[] {
   if (!p.format) missing.push('формат');
   if (!p.description?.trim()) missing.push('описание');
   return missing;
+}
+
+/** Publishing works without these, but the card is less useful. */
+function optionalFields(p: Payload): string[] {
+  const empty: string[] = [];
+  if (!p.eventDate && !p.deadlineDate) empty.push('дата или дедлайн');
+  if (!p.address?.trim()) empty.push('место');
+  if (!p.registrationUrl && !p.telegram && !p.instagram) empty.push('ссылка на регистрацию');
+  if (!p.organizerName?.trim()) empty.push('организатор');
+  return empty;
 }
 
 @Injectable()

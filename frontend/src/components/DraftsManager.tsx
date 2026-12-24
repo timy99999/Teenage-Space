@@ -87,6 +87,19 @@ export function DraftsManager() {
                       </a>
                     )}
                   </div>
+                  {!!d.missing?.length && (
+                    <div style={{ fontSize: 13, lineHeight: 1.4, color: '#d64545' }}>
+                      <b>Не хватает:</b> {d.missing.join(', ')}
+                    </div>
+                  )}
+                  {!!d.optional?.length && (
+                    <div style={{ fontSize: 13, lineHeight: 1.4 }}>
+                      <b>Можно дополнить:</b> {d.optional.join(', ')}
+                    </div>
+                  )}
+                  {d.missing?.length === 0 && (
+                    <div style={{ fontSize: 13, lineHeight: 1.4 }}>Всё нужное заполнено</div>
+                  )}
                   <button
                     className="ts-btn-outline small"
                     disabled={busy}

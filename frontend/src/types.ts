@@ -114,6 +114,10 @@ export const ADMIN_PERMS: { key: AdminPermKey; label: string }[] = [
 export interface EventDraft {
   id: string;
   sourceUrl: string | null;
+  /** Empty fields that block publishing. */
+  missing?: string[];
+  /** Empty fields that do not block it. */
+  optional?: string[];
   event: EventItem;
 }
 
