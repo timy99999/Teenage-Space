@@ -5,8 +5,8 @@ import { supabase } from '../lib/supabase';
 
 /** When the policy last changed. Bump it, together with the date and `CHANGES`, on every
  *  edit users should hear about. */
-const POLICY_UPDATED_AT = '2026-12-24T06:00:00Z';
-const CHANGES = 'Мы описали, какие данные хранит новый трекер привычек, как работает напоминание о нём и какие данные нужны для push-уведомлений. Все напоминания включаются только по вашему желанию.';
+const POLICY_UPDATED_AT = '2026-12-24T18:00:00Z';
+const CHANGES = 'В личном кабинете появился планировщик. Мы описали, какие данные о задачах он хранит, что выполненные задачи удаляются через год и что название задачи видно в напоминании, если вы его включили.';
 
 /** In the account's metadata, so that other devices know too. */
 const SEEN_FIELD = 'policy_seen';

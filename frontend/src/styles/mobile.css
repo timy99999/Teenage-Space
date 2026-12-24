@@ -751,12 +751,16 @@
   .ts-cabinet-header {
     padding: 12px 14px;
   }
+  /* three tabs in one row, down to 360px */
   .ts-cabinet-header nav {
-    gap: 10px;
+    gap: 8px;
   }
   .ts-cabinet-tab {
-    padding: 9px 20px;
-    font-size: 15px;
+    flex: 1 1 auto;
+    padding: 10px 8px;
+    font-size: 14px;
+    text-align: center;
+    white-space: nowrap;
   }
   .ts-calendar-add .long {
     display: none;
@@ -769,6 +773,46 @@
   }
   .ts-habits {
     padding: 16px 14px calc(40px + 62px + env(safe-area-inset-bottom, 0px));
+  }
+  .ts-planner {
+    padding: 4px 14px calc(40px + 62px + env(safe-area-inset-bottom, 0px));
+  }
+  .ts-planner-views {
+    justify-content: space-between;
+    gap: 4px 10px;
+    padding: 12px 14px 0;
+  }
+  .ts-planner-views button {
+    font-size: 14.5px;
+  }
+  .ts-planner h1 {
+    font-size: 25px;
+  }
+  .ts-planner-quick .ts-input {
+    flex-basis: 100%;
+  }
+  .ts-task {
+    scroll-margin-top: 125px;
+  }
+  /* the buttons go under the title instead of squeezing it */
+  .ts-planner .ts-task-actions {
+    flex-basis: 100%;
+    padding-left: 46px;
+  }
+  .ts-planner .ts-week .ts-task-actions {
+    padding-left: 36px;
+  }
+  .ts-task-form {
+    padding: 18px 16px 20px;
+  }
+  .ts-calendar-bar.task {
+    background: var(--cat);
+  }
+  .ts-calendar-bar.task::before {
+    display: none;
+  }
+  .ts-calendar-bar.done {
+    opacity: 0.45;
   }
   .ts-habits-head h1 {
     font-size: 25px;

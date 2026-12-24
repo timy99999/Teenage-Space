@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { EventItem, PersonalEvent } from '../types';
+import type { Planner } from '../hooks/usePlanner';
+import { PRIORITY_COLOR, repeats, tasksOn, type Task } from '../lib/planner';
 import { CATS, MONTHS, MONTHS_NOMINATIVE, categoryColor, customColor, plural } from '../data/constants';
 import {
   calendarEntries,
@@ -18,6 +20,8 @@ import { todayInBishkek } from '../lib/deadline';
 import { EventRow } from './EventRow';
 import { PersonalEventForm } from './PersonalEventForm';
 import { PersonalEventRow } from './PersonalEventRow';
+import { TaskForm } from './planner/TaskForm';
+import { TaskRow } from './planner/TaskRow';
 
 const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 /** Lines of titles per cell; the rest is summed up as «+N». */
@@ -37,6 +41,8 @@ interface EventCalendarProps {
     save: (event: Omit<PersonalEvent, 'id'> & { id?: string }) => Promise<void>;
     remove: (id: string) => Promise<void>;
   };
+  /** Personal calendar only: tasks of the planner, shown and edited here as well. */
+  planner?: Planner;
 }
 
 function ClockIcon() {
@@ -58,32 +64,48 @@ function kindsNote(kinds: EntryKind[]): string {
   return kinds[0] === 'deadline' ? 'Дедлайн регистрации' : 'Дата события';
 }
 
-export function EventCalendar({ events, category, favorites, onToggleFav, personal }: EventCalendarProps) {
+export function EventCalendar({ events, category, favorites, onToggleFav, personal, planner }: EventCalendarProps) {
   const today = todayInBishkek();
   const thisMonth: YearMonth = dayParts(today);
   const [month, setMonth] = useState<YearMonth>(thisMonth);
   const [selection, setSelection] = useState<Selection | null>(personal ? { day: today } : null);
   // 'new' or the id of the own entry being edited.
   const [editing, setEditing] = useState<string | null>(null);
+  // The task whose form is open; null = a new one for the chosen day.
+  const [taskForm, setTaskForm] = useState<{ task: Task | null; day: string } | null>(null);
   // Where to scroll after the next render: the details as a whole or one event in them.
   // A ref, not state — the click that sets it always changes `scrollTick` too.
   const scrollTo = useRef<string | null>(null);
   const [scrollTick, setScrollTick] = useState(0);
 
-  const entries = useMemo(() => calendarEntries(events, personal?.own), [events, personal?.own]);
+  const entries = useMemo(() => calendarEntries(events, personal?.own, planner?.tasks), [events, personal?.own, planner?.tasks]);
   const undated = useMemo(() => events.filter(isUndated), [events]);
   const weeks = useMemo(() => monthWeeks(month), [month]);
 
   const colorKey = (e: EventItem) =>
     category && e.categories.includes(category) ? category : e.categories[0] ?? e.category;
 
-  const entryStyle = (e: CalendarEntry) =>
-    e.kind === 'own' ? customColor(e.event.color) : categoryColor(colorKey(e.event));
-  const entryTitle = (e: CalendarEntry) =>
-    e.kind === 'own' && e.event.time ? `${e.event.time} ${e.event.title}` : e.event.title.trim();
+  const entryStyle = (e: CalendarEntry) => {
+    if (e.kind === 'own') return customColor(e.event.color);
+    if (e.kind === 'task' || e.kind === 'taskDeadline') return { '--cat': PRIORITY_COLOR[e.event.priority] } as CSSProperties;
+    return categoryColor(colorKey(e.event));
+  };
+  const entryTitle = (e: CalendarEntry) => {
+    const time = e.kind === 'own' ? e.event.time : e.kind === 'task' ? e.event.startTime : e.kind === 'taskDeadline' ? e.event.deadlineTime : null;
+    return time ? `${time} ${e.event.title}` : e.event.title.trim();
+  };
+  const entryNote = (e: CalendarEntry) => {
+    if (e.kind === 'own') return entryTitle(e);
+    if (e.kind === 'task') return `${entryTitle(e)} — задача${e.event.doneAt ? ', выполнена' : ''}`;
+    if (e.kind === 'taskDeadline') return `${entryTitle(e)} — дедлайн задачи`;
+    return `${entryTitle(e)} — ${kindsNote([e.kind]).toLowerCase()}`;
+  };
 
   const visible = entries.filter((e) => e.start <= weeks[weeks.length - 1][6] && e.end >= weeks[0][0]);
-  const visibleCats = CATS.filter((c) => visible.some((e) => e.kind !== 'own' && colorKey(e.event) === c.key));
+  const visibleCats = CATS.filter((c) => visible.some((e) => (e.kind === 'date' || e.kind === 'deadline') && colorKey(e.event) === c.key));
+
+  const ensure = planner?.ensure;
+  useEffect(() => ensure?.(weeks[0][0]), [ensure, weeks]);
 
   useEffect(() => {
     if (!scrollTo.current) return;
@@ -128,12 +150,16 @@ export function EventCalendar({ events, category, favorites, onToggleFav, person
         ownDetails.push(entry.event);
         continue;
       }
+      if (entry.kind === 'task' || entry.kind === 'taskDeadline') continue; // listed below, with the repeating ones
       const { event, kind } = entry;
       const known = details.get(event.id);
       if (known) known.kinds.push(kind);
       else details.set(event.id, { event, kinds: [kind] });
     }
   }
+  const dayTasks = planner && selectedDay ? tasksOn(planner.tasks, planner.marks, selectedDay) : [];
+  // Planned for another day, but due on this one.
+  const dueTasks = planner && selectedDay ? planner.tasks.filter((t) => t.day && t.day !== selectedDay && t.deadlineDay === selectedDay) : [];
   const undatedEvent = undated.find((e) => e.id === undatedId);
   if (undatedEvent) details.set(undatedEvent.id, { event: undatedEvent, kinds: [] });
 
@@ -166,8 +192,13 @@ export function EventCalendar({ events, category, favorites, onToggleFav, person
           <i className="swatch" /> дата события
         </span>
         <span>
-          <i className="swatch outline" /> <ClockIcon /> дедлайн регистрации
+          <i className="swatch outline" /> <ClockIcon /> дедлайн{planner ? '' : ' регистрации'}
         </span>
+        {planner && (
+          <span>
+            <i className="swatch task" /> задача
+          </span>
+        )}
         {visibleCats.map((c) => (
           <span key={c.key} style={categoryColor(c.key)}>
             <i className="dot" /> {c.label}
@@ -186,7 +217,9 @@ export function EventCalendar({ events, category, favorites, onToggleFav, person
           return (
             <div className="ts-calendar-week" key={week[0]}>
               {week.map((day, col) => {
-                const count = entriesOn(entries, day).length;
+                const count =
+                  entriesOn(entries, day).length +
+                  (planner ? tasksOn(planner.tasks, planner.marks, day).filter((t) => repeats(t.task)).length : 0);
                 const hidden = bars.filter((b) => b.lane >= MAX_LANES && b.from <= col && col <= b.to).length;
                 const cls = [
                   'ts-calendar-day',
@@ -219,20 +252,17 @@ export function EventCalendar({ events, category, favorites, onToggleFav, person
                     className={[
                       'ts-calendar-bar',
                       b.entry.kind,
+                      (b.entry.kind === 'task' || b.entry.kind === 'taskDeadline') && b.entry.event.doneAt ? 'done' : '',
                       b.continuesBefore ? 'cont-before' : '',
                       b.continuesAfter ? 'cont-after' : ''
                     ]
                       .filter(Boolean)
                       .join(' ')}
                     style={{ ...entryStyle(b.entry), gridColumn: `${b.from + 1} / ${b.to + 2}`, gridRow: b.lane + 2 }}
-                    title={
-                      b.entry.kind === 'own'
-                        ? entryTitle(b.entry)
-                        : `${entryTitle(b.entry)} — ${kindsNote([b.entry.kind]).toLowerCase()}`
-                    }
+                    title={entryNote(b.entry)}
                     onClick={() => openBar(b, week)}
                   >
-                    {b.entry.kind === 'deadline' && <ClockIcon />}
+                    {(b.entry.kind === 'deadline' || b.entry.kind === 'taskDeadline') && <ClockIcon />}
                     <span>{entryTitle(b.entry)}</span>
                   </button>
                 ))}
@@ -263,14 +293,35 @@ export function EventCalendar({ events, category, favorites, onToggleFav, person
         <section className="ts-calendar-details" id="calendar-details" aria-live="polite">
           <div className="ts-calendar-details-head">
             <h2 className="ts-calendar-details-title">{selectedDay ? dayLabel(selectedDay) : 'Без даты'}</h2>
-            {canAdd && editing !== 'new' && (
-              <button className="ts-calendar-add" aria-label="Добавить мероприятие" onClick={() => setEditing('new')}>
-                + Добавить<span className="long"> мероприятие</span>
-              </button>
-            )}
+            <div className="ts-calendar-adds">
+              {planner?.data && selectedDay && (
+                <button className="ts-calendar-add" aria-label="Добавить задачу" onClick={() => setTaskForm({ task: null, day: selectedDay })}>
+                  + Задача
+                </button>
+              )}
+              {canAdd && editing !== 'new' && (
+                <button className="ts-calendar-add" aria-label="Добавить мероприятие" onClick={() => setEditing('new')}>
+                  + {planner ? 'Мероприятие' : 'Добавить'}
+                </button>
+              )}
+            </div>
           </div>
           {personal && canAdd && editing === 'new' && (
             <PersonalEventForm key={selectedDay} day={selectedDay!} onSave={personal.save} onClose={() => setEditing(null)} />
+          )}
+          {planner && dayTasks.length + dueTasks.length > 0 && (
+            <ul className="ts-tasks">
+              {[...dayTasks, ...dueTasks.map((task) => ({ task, day: selectedDay!, done: !!task.doneAt, deadlineOnly: true }))].map((item) => (
+                <TaskRow
+                  key={item.task.id}
+                  id={`calendar-event-${item.task.id}`}
+                  item={item}
+                  today={today}
+                  planner={planner}
+                  onOpen={() => setTaskForm({ task: item.task, day: item.day })}
+                />
+              ))}
+            </ul>
           )}
           {personal &&
             ownDetails.map((event) =>
@@ -301,8 +352,11 @@ export function EventCalendar({ events, category, favorites, onToggleFav, person
               onToggleFav={() => onToggleFav(event.id)}
             />
           ))}
-          {details.size === 0 && ownDetails.length === 0 && editing !== 'new' && <p className="ts-calendar-none">В этот день ничего нет</p>}
+          {details.size === 0 && ownDetails.length === 0 && dayTasks.length + dueTasks.length === 0 && editing !== 'new' && <p className="ts-calendar-none">В этот день ничего нет</p>}
         </section>
+      )}
+      {planner && taskForm && (
+        <TaskForm planner={planner} task={taskForm.task} day={taskForm.day} onClose={() => setTaskForm(null)} />
       )}
     </div>
   );

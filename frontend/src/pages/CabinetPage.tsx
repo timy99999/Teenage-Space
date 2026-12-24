@@ -9,7 +9,8 @@ import { trackFeature } from '../lib/tracking';
  *  under "cabinet" in App.tsx. */
 const TABS = [
   { to: '/cabinet/calendar', label: 'Календарь' },
-  { to: '/cabinet/habits', label: 'Привычки' }
+  { to: '/cabinet/habits', label: 'Привычки' },
+  { to: '/cabinet/planner', label: 'Планировщик' }
 ];
 
 export function CabinetPage() {

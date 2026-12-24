@@ -4162,3 +4162,481 @@ img.ts-photo-main {
 .ts-habit-more {
   align-self: flex-start;
 }
+
+/* ---- planner ---- */
+.ts-planner {
+  padding: 8px 34px 60px;
+  font-family: 'Open Sans', sans-serif;
+}
+.ts-planner-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+  padding: 18px 34px 0;
+}
+.ts-planner-views button {
+  padding: 6px 0;
+  border: none;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--ts-muted);
+  font-family: 'Open Sans', sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+}
+.ts-planner-views button.on {
+  border-color: var(--ts-chip-active);
+  color: var(--ts-fg);
+}
+.ts-planner h1 {
+  margin: 0;
+  font-family: 'Bryndan Write', 'Comfortaa', sans-serif;
+  font-size: 30px;
+}
+.ts-planner-today {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
+  gap: 0 44px;
+  margin-top: 14px;
+}
+.ts-planner-day {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+}
+.ts-planner-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14.5px;
+}
+.ts-planner-progress .track {
+  width: 140px;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--ts-chip-bg);
+}
+.ts-planner-progress .track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ts-chip-active);
+  transition: width 0.25s;
+}
+.ts-planner-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+.ts-planner-quick .ts-input {
+  flex: 1 1 220px;
+  width: auto;
+  min-width: 0;
+}
+.ts-planner-quick .ts-calendar-add:disabled {
+  opacity: 0.5;
+}
+.ts-planner-block {
+  margin-top: 26px;
+}
+.ts-planner-block-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 8px;
+}
+.ts-planner-block-head h2 {
+  margin: 0;
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 700;
+}
+.ts-planner-empty,
+.ts-task-hint {
+  margin: 10px 0;
+  color: var(--ts-muted);
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+.ts-planner-remind {
+  max-width: 620px;
+  padding-top: 20px;
+  border-top: 1px solid var(--ts-line);
+}
+.ts-tasks,
+.ts-day-events,
+.ts-planner-deadlines,
+.ts-planner-habits {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ts-task {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 6px;
+  border-bottom: 1px solid var(--ts-line);
+  scroll-margin-top: 95px;
+}
+.ts-task[draggable='true'] {
+  cursor: grab;
+}
+.ts-task-check {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  background: none;
+}
+.ts-task-check span {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--cat);
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+}
+.ts-task-check:disabled span {
+  opacity: 0.45;
+}
+.ts-task.done .ts-task-check span {
+  background: var(--cat);
+  color: var(--ts-cat-fg);
+}
+.ts-task-body {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 10px 0;
+  border: none;
+  background: none;
+  color: var(--ts-fg);
+  font: inherit;
+  font-size: 15.5px;
+  text-align: left;
+}
+.ts-task-body .title,
+.ts-day-events .title,
+.ts-task-wrap {
+  overflow-wrap: anywhere;
+}
+.ts-task.done .title {
+  color: var(--ts-muted);
+  text-decoration: line-through;
+}
+.ts-task-body .meta,
+.ts-day-events .meta {
+  color: var(--ts-muted);
+  font-size: 13px;
+}
+.ts-task-body .meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+}
+.ts-task-body .late {
+  color: var(--ts-cat-olympiad);
+  font-weight: 600;
+}
+.ts-task-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+}
+.ts-task-actions button,
+.ts-planner-deadlines button {
+  padding: 8px 0;
+  border: none;
+  background: none;
+  color: var(--ts-chip-active);
+  font: inherit;
+  font-size: 14px;
+}
+.ts-task-actions button:hover {
+  text-decoration: underline;
+}
+.ts-day-events li {
+  margin-bottom: 8px;
+  border-left: 5px solid var(--cat);
+  border-radius: 3px;
+}
+.ts-day-events button {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 5px 0 5px 12px;
+  border: none;
+  background: none;
+  color: var(--ts-fg);
+  font: inherit;
+  font-size: 14.5px;
+  text-align: left;
+}
+.ts-day-events button:hover .title {
+  text-decoration: underline;
+}
+.ts-planner-deadlines li {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 14.5px;
+}
+.ts-planner-deadlines .when {
+  flex: 0 0 86px;
+  color: var(--ts-muted);
+  font-size: 13px;
+}
+.ts-planner-deadlines button,
+.ts-planner-deadlines a {
+  min-width: 0;
+  padding: 7px 0;
+  color: var(--ts-fg);
+  font-size: 14.5px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.ts-planner-habits label,
+.ts-subtask {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 0;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.ts-planner-habits input,
+.ts-subtask input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  accent-color: #7c3aed;
+}
+.ts-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin-top: 14px;
+  border: 1px solid var(--ts-line);
+  border-radius: 18px;
+}
+.ts-week-day {
+  min-height: 340px;
+  padding: 10px 8px 16px;
+}
+.ts-week-day + .ts-week-day {
+  border-left: 1px solid var(--ts-line);
+}
+.ts-week-day.over {
+  background: var(--ts-surface2);
+}
+.ts-week-day header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 14px;
+}
+.ts-week-day .weekday {
+  color: var(--ts-muted);
+}
+.ts-week-day .num {
+  display: grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  font-weight: 700;
+}
+.ts-week-day.today .num {
+  background: var(--ts-chip-active);
+  color: var(--ts-chip-active-fg);
+}
+.ts-week-day header button {
+  width: 32px;
+  height: 32px;
+  margin-left: auto;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--ts-chip-active);
+  font-size: 22px;
+  line-height: 1;
+}
+.ts-week .ts-task-check {
+  width: 30px;
+}
+.ts-week .ts-task-check span {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+.ts-week .ts-task-body {
+  font-size: 14px;
+}
+.ts-week .ts-task-actions {
+  flex-basis: 100%;
+  padding-left: 36px;
+}
+.ts-week .ts-task-actions button {
+  padding: 0 0 8px;
+  font-size: 13px;
+}
+.ts-task-form {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+  max-width: 560px;
+  margin: auto;
+  padding: 24px 26px 26px;
+  border: 1px solid var(--ts-line);
+  border-radius: 18px;
+  background: var(--ts-bg);
+  color: var(--ts-fg);
+  font-family: 'Open Sans', sans-serif;
+}
+.ts-task-form .ts-own-form {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+:root[data-ts-theme='dark'] .ts-task-form input,
+:root[data-ts-theme='dark'] .ts-task-form select {
+  color-scheme: dark;
+}
+.ts-task-form-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.ts-task-form-head h2 {
+  margin: 0;
+  font-family: 'Bryndan Write', 'Comfortaa', sans-serif;
+  font-size: 24px;
+}
+.ts-task-form .ts-field-label {
+  display: block;
+  font-size: 15px;
+}
+.ts-task-form-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 150px);
+  align-items: end;
+  gap: 14px;
+}
+.ts-task-form .ts-input {
+  min-width: 0;
+  height: 46px;
+}
+.ts-task-form .ts-input:disabled {
+  opacity: 0.5;
+}
+.ts-task-form-more {
+  margin-top: 14px;
+}
+.ts-task-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-bottom: 8px;
+}
+.ts-task-line > .ts-input {
+  flex: 1 1 0;
+}
+.ts-task-line > input[type='time'] {
+  flex: 0 0 110px;
+}
+.ts-task-line .hint {
+  flex-basis: 100%;
+  color: var(--ts-cat-olympiad);
+  font-size: 13px;
+}
+.ts-subtask {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.ts-subtask.done span {
+  color: var(--ts-muted);
+  text-decoration: line-through;
+}
+.ts-task-delete {
+  margin-left: auto;
+}
+.ts-move-date {
+  margin: 14px 0 20px;
+}
+:root[data-ts-theme='dark'] .ts-move-date input {
+  color-scheme: dark;
+}
+/* tasks in the month grid: a square in front instead of a filled bar */
+.ts-calendar-bar.task {
+  border-color: transparent;
+  background: var(--ts-surface2);
+  color: var(--ts-fg);
+}
+.ts-calendar-bar.task::before,
+.ts-calendar-legend .swatch.task {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--cat, var(--ts-cat-hackathon));
+  border-radius: 3px;
+  background: none;
+  content: '';
+}
+.ts-calendar-bar.task.done::before {
+  background: var(--cat);
+}
+.ts-calendar-bar.done span {
+  opacity: 0.7;
+  text-decoration: line-through;
+}
+.ts-calendar-bar.taskDeadline {
+  border-style: dashed;
+  background: var(--ts-surface);
+  color: var(--cat);
+}
+.ts-calendar-adds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@media (max-width: 1080px) {
+  .ts-week {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ts-week-day {
+    min-height: 0;
+    padding: 10px 14px 12px;
+  }
+  .ts-week-day + .ts-week-day {
+    border-top: 1px solid var(--ts-line);
+    border-left: none;
+  }
+  .ts-week .ts-task-actions {
+    flex-basis: auto;
+    padding-left: 0;
+  }
+  .ts-planner-today {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

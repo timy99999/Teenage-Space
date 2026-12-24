@@ -1,4 +1,5 @@
 import type { EventItem, PersonalEvent } from '../types';
+import type { Task } from './planner';
 
 // Calendar days are plain 'YYYY-MM-DD' strings throughout: they sort and compare as text,
 // and never pass through a local-time Date, which would shift the day in other time zones.
@@ -10,9 +11,14 @@ interface EntrySpan {
   end: string;
 }
 export type CalendarEntry = EntrySpan &
-  ({ kind: EntryKind; event: EventItem } | { kind: 'own'; event: PersonalEvent });
+  (
+    | { kind: EntryKind; event: EventItem }
+    | { kind: 'own'; event: PersonalEvent }
+    | { kind: 'task'; event: Task }
+    | { kind: 'taskDeadline'; event: Task }
+  );
 
-const KIND_ORDER = { own: 0, date: 1, deadline: 2 };
+const KIND_ORDER = { own: 0, task: 1, date: 2, taskDeadline: 3, deadline: 3 };
 
 /** The part of an entry that falls inside one week row. */
 export interface WeekBar {
@@ -64,11 +70,21 @@ export function monthWeeks({ year, month }: YearMonth): string[][] {
 }
 
 /** Up to two entries per event, when it happens and when registration closes, plus the
- *  user's own entries. */
-export function calendarEntries(events: EventItem[], own: PersonalEvent[] = []): CalendarEntry[] {
+ *  user's own entries and tasks. Repeating tasks are left out: they would fill every cell. */
+export function calendarEntries(events: EventItem[], own: PersonalEvent[] = [], tasks: Task[] = []): CalendarEntry[] {
   const entries: CalendarEntry[] = own
     .map((event) => ({ event, kind: 'own' as const, start: event.day, end: event.day }))
     .sort((a, b) => (a.event.time ?? '').localeCompare(b.event.time ?? ''));
+  const fromPlanner = tasks
+    .filter((t) => t.repeat === 'none')
+    .sort((a, b) => (a.startTime ?? '99').localeCompare(b.startTime ?? '99') || a.priority - b.priority)
+    .flatMap((event) => {
+      const out: CalendarEntry[] = [];
+      const { day, deadlineDay } = event;
+      if (day) out.push({ event, kind: 'task', start: day, end: day });
+      if (deadlineDay && deadlineDay !== day) out.push({ event, kind: 'taskDeadline', start: deadlineDay, end: deadlineDay });
+      return out;
+    });
   const fromCatalogue = events.flatMap((event) => {
     const out: CalendarEntry[] = [];
     const start = toDay(event.eventDate);
@@ -83,7 +99,7 @@ export function calendarEntries(events: EventItem[], own: PersonalEvent[] = []):
   // Within a day: longer entries first, so a multi-day bar keeps the top line, then the
   // user's own (already by time) and event dates before deadlines, so it is a deadline
   // that ends up behind "+N".
-  return [...entries, ...fromCatalogue].sort(
+  return [...entries, ...fromPlanner, ...fromCatalogue].sort(
     (a, b) =>
       a.start.localeCompare(b.start) || b.end.localeCompare(a.end) || KIND_ORDER[a.kind] - KIND_ORDER[b.kind]
   );
