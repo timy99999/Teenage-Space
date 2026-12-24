@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import { deadlineBadge, todayInBishkek } from '../lib/deadline';
+import { instagramUrl, telegramUrl } from '../lib/eventLinks';
 import { useUI } from '../contexts/UIContext';
 import { ConfirmDialog } from './ConfirmDialog';
 import { EditEventModal } from './EditEventModal';
@@ -12,6 +13,24 @@ const noop = () => {};
 function isOver(e: EventItem): boolean {
   const last = e.eventDateEnd ?? e.eventDate ?? e.deadlineDate;
   return !!last && last < todayInBishkek();
+}
+
+/** Every link the event will have on the site, plus the page it was found on. */
+function draftLinks({ event: e, sourceUrl }: EventDraft): { label: string; url: string }[] {
+  const links = [
+    { label: 'Регистрация', url: e.registrationUrl },
+    ...e.extraLinks.map((l) => ({ label: l.title || 'Ссылка', url: l.url })),
+    { label: 'Telegram', url: e.telegram && telegramUrl(e.telegram) },
+    { label: 'Instagram', url: e.instagram && instagramUrl(e.instagram) },
+    { label: 'Организатор', url: e.organizerUrl },
+    { label: 'Где найдено', url: sourceUrl }
+  ];
+  const seen = new Set<string>();
+  return links.filter((l): l is { label: string; url: string } => {
+    if (!l.url || seen.has(l.url)) return false;
+    seen.add(l.url);
+    return true;
+  });
 }
 
 export function DraftsManager() {
@@ -81,11 +100,21 @@ export function DraftsManager() {
                         <span className={`ts-deadline-badge ts-deadline-badge--${deadline.tone}`}>{deadline.text}</span>
                       )
                     )}
-                    {d.sourceUrl && (
-                      <a href={d.sourceUrl} target="_blank" rel="noopener noreferrer" style={{ fontSize: 13 }}>
-                        Где найдено ↗
+                  </div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                    {draftLinks(d).map((l) => (
+                      <a
+                        key={l.url}
+                        href={l.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title={l.url}
+                        className="ts-btn-outline small"
+                        style={{ padding: '4px 10px', fontSize: 12.5 }}
+                      >
+                        {l.label} ↗
                       </a>
-                    )}
+                    ))}
                   </div>
                   {!!d.missing?.length && (
                     <div style={{ fontSize: 13, lineHeight: 1.4, color: '#d64545' }}>
