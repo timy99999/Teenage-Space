@@ -501,6 +501,13 @@ export function GridPage({ mode, seo }: { mode: GridMode; seo?: GridSeoOverride 
         )}
       </div>
 
+      {isOpps && !authLoading && !session && (
+        <aside className="ts-mobile-signup" aria-label="Регистрация">
+          <p>Сохраняйте мероприятия и получайте рекомендации</p>
+          <button onClick={() => navigate('/auth', { state: { view: 'reg1' } })}>Зарегистрироваться</button>
+        </aside>
+      )}
+
       {isOpps && (
         <div className="ts-catalog-toolbar">
           <div className="ts-search">

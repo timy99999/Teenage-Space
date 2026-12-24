@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import logo from '../assets/logo-ts.png';
 import { supabase } from '../lib/supabase';
 import { api } from '../lib/api';
@@ -29,7 +29,9 @@ export function AuthPage() {
   const { refreshProfile } = useAuth();
   const { flash } = useUI();
 
-  const [view, setView] = useState<View>('start');
+  // A sign-up button elsewhere on the site leads straight to the form.
+  const wantsSignUp = useLocation().state?.view === 'reg1';
+  const [view, setView] = useState<View>(wantsSignUp ? 'reg1' : 'start');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [resendLeft, setResendLeft] = useState(0);
