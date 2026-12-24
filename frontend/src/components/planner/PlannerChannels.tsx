@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { useUI } from '../../contexts/UIContext';
 import type { Planner } from '../../hooks/usePlanner';
-import type { PlannerSettings } from '../../lib/planner';
+import { trackFeature } from '../../lib/tracking';
 import { ReminderChannelHelp } from '../ReminderChannelHelp';
 
-const CHANNELS: { key: keyof PlannerSettings; channel: 'bot' | 'push'; label: string }[] = [
+type ChannelKey = 'remindBot' | 'remindPush';
+
+const CHANNELS: { key: ChannelKey; channel: 'bot' | 'push'; label: string }[] = [
   { key: 'remindBot', channel: 'bot', label: 'Бот Барс в Telegram' },
   { key: 'remindPush', channel: 'push', label: 'Уведомление от сайта' }
 ];
@@ -16,10 +18,12 @@ export function PlannerChannels({ planner }: { planner: Planner }) {
   const settings = planner.data?.settings;
   if (!settings) return null;
 
-  const toggle = async (key: keyof PlannerSettings) => {
+  const toggle = async (key: ChannelKey) => {
     setBusy(true);
     try {
-      await planner.saveSettings({ ...settings, [key]: !settings[key] });
+      const next = { ...settings, [key]: !settings[key] };
+      await planner.saveSettings(next);
+      trackFeature('planner_reminder', [next.remindBot && 'bot', next.remindPush && 'push'].filter(Boolean).join('+') || 'off');
     } catch (err) {
       flash(err instanceof Error ? err.message : 'Не получилось. Попробуйте ещё раз');
     } finally {

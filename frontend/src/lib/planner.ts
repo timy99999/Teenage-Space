@@ -1,3 +1,4 @@
+import { plural } from '../data/constants';
 import { addDays, dayLabel, WEEKDAYS_SHORT, weekdayOf } from './habits';
 
 // Days are 'YYYY-MM-DD' and times 'HH:MM' strings, both in Bishkek.
@@ -27,6 +28,8 @@ export interface TaskDraft {
   repeatUntil: string | null;
   subtasks: { title: string; done: boolean }[];
   reminders: TaskReminder[];
+  /** The catalogue event it prepares for. */
+  eventId?: string | null;
 }
 
 export interface Task extends TaskDraft {
@@ -39,6 +42,36 @@ export interface Task extends TaskDraft {
 export interface PlannerSettings {
   remindBot: boolean;
   remindPush: boolean;
+  /** Show the class schedule. */
+  lessonsOn: boolean;
+  /** When the plan of the day is sent; null = never. */
+  morningTime: string | null;
+}
+
+export interface Goal {
+  id: string;
+  title: string;
+  period: 'week' | 'month';
+  /** Monday or the 1st. */
+  startDay: string;
+  done: boolean;
+}
+
+export interface Lesson {
+  id: string;
+  title: string;
+  /** ISO weekday, 1 = Monday. */
+  weekday: number;
+  startTime: string;
+  endTime: string;
+  room: string;
+}
+
+/** A finished pomodoro. */
+export interface FocusEntry {
+  taskId: string | null;
+  minutes: number;
+  day: string;
 }
 
 export type DayStatus = 'done' | 'skipped';
@@ -51,6 +84,9 @@ export interface PlannerData {
   settings: PlannerSettings;
   tasks: Task[];
   days: { taskId: string; day: string; status: DayStatus }[];
+  goals: Goal[];
+  lessons: Lesson[];
+  focus: FocusEntry[];
 }
 
 /** A task as it stands on one day. */
@@ -153,6 +189,31 @@ export const undated = (tasks: Task[]) =>
   tasks
     .filter((t) => !t.day && !t.doneAt)
     .sort((a, b) => (a.deadlineDay ?? '9').localeCompare(b.deadlineDay ?? '9') || a.priority - b.priority);
+
+const MANY_DEADLINES = 3;
+const MANY_TASKS = 8;
+const ON_WEEKDAY = ['в понедельник', 'во вторник', 'в среду', 'в четверг', 'в пятницу', 'в субботу', 'в воскресенье'];
+
+/** «в четверг 3 дедлайна» if the day holds too much, else null. `otherDeadlines` are those
+ *  of the calendar's events. */
+export function overload(
+  tasks: Task[],
+  marks: Map<string, DayStatus>,
+  day: string,
+  today: string,
+  otherDeadlines = 0
+): string | null {
+  const deadlines = tasks.filter((t) => !t.doneAt && t.deadlineDay === day).length + otherDeadlines;
+  const open = tasksOn(tasks, marks, day).filter((t) => !t.done).length;
+  if (deadlines < MANY_DEADLINES && open < MANY_TASKS) return null;
+  const near = day > addDays(today, 1) && day < addDays(today, 7);
+  const when = near ? ON_WEEKDAY[weekdayOf(day) - 1] : relativeDay(day, today);
+  const what = [
+    deadlines >= MANY_DEADLINES && plural(deadlines, 'дедлайн', 'дедлайна', 'дедлайнов'),
+    open >= MANY_TASKS && plural(open, 'задача', 'задачи', 'задач')
+  ].filter(Boolean);
+  return `${when} ${what.join(' и ')}`;
+}
 
 export function relativeDay(day: string, today: string): string {
   if (day === today) return 'сегодня';

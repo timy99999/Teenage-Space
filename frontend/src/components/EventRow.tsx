@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import type { EventItem } from '../types';
 import { useAuth } from '../contexts/AuthContext';
 import { trackCardView } from '../lib/tracking';
@@ -13,11 +13,13 @@ interface EventRowProps {
   colorKey: string;
   fav: boolean;
   onToggleFav: () => void;
+  /** More buttons after the usual ones. */
+  children?: ReactNode;
 }
 
 /** An event spread across the page width, without the card and its photo — used under
  *  the calendar. */
-export function EventRow({ event, note, colorKey, fav, onToggleFav }: EventRowProps) {
+export function EventRow({ event, note, colorKey, fav, onToggleFav, children }: EventRowProps) {
   const { session } = useAuth();
   const loggedIn = !!session;
 
@@ -48,6 +50,7 @@ export function EventRow({ event, note, colorKey, fav, onToggleFav }: EventRowPr
       <div className="ts-modal-actions">
         <EventActions event={event} fav={fav} onToggleFav={onToggleFav} loggedIn={loggedIn} />
         <EventLinks event={event} loggedIn={loggedIn} />
+        {children}
       </div>
     </article>
   );

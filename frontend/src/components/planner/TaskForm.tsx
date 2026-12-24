@@ -6,6 +6,7 @@ import {
   emptyDraft,
   MAX_REMINDERS,
   MAX_SUBTASKS,
+  overload,
   PRIORITIES,
   reminderFits,
   reminderPassed,
@@ -114,6 +115,14 @@ export function TaskForm({ planner, task, day, title = '', onClose }: TaskFormPr
   };
   const reminders = draft.reminders.filter((r) => reminderFits(shown, r));
   const options = reminderOptions(shown);
+
+  // The task itself is not counted: it is being moved right now.
+  const others = planner.tasks.filter((t) => t.id !== task?.id);
+  const today = planner.data?.today ?? '';
+  const crowded = [...new Set([shown.day, shown.deadlineDay])].flatMap((d) => {
+    const text = d && !repeating && d >= today ? overload(others, planner.marks, d, today) : null;
+    return text ? [text] : [];
+  });
 
   const setRepeat = (repeat: Repeat) => {
     const from = draft.day ?? planner.data?.today ?? null;
@@ -227,6 +236,8 @@ export function TaskForm({ planner, task, day, title = '', onClose }: TaskFormPr
             </label>
           </div>
         )}
+
+        {crowded.length > 0 && <p className="ts-planner-warning">Этот день уже занят: {crowded.join(', ')}.</p>}
 
         <div>
           <div className="ts-field-label">Приоритет</div>

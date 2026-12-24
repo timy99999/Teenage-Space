@@ -777,9 +777,24 @@
   .ts-planner {
     padding: 4px 14px calc(40px + 62px + env(safe-area-inset-bottom, 0px));
   }
+  .ts-results-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ts-bars {
+    gap: 6px;
+  }
+  .ts-prep-step {
+    grid-template-columns: minmax(0, 1fr) 36px;
+    padding-bottom: 6px;
+  }
+  .ts-prep-step .ts-input:first-child {
+    grid-column: 1 / -1;
+  }
+  .ts-prep-step .ts-date-field .ts-input {
+    grid-column: auto;
+  }
   .ts-planner-views {
-    justify-content: space-between;
-    gap: 4px 10px;
+    gap: 4px 18px;
     padding: 12px 14px 0;
   }
   .ts-planner-views button {

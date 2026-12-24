@@ -20,6 +20,7 @@ import { todayInBishkek } from '../lib/deadline';
 import { EventRow } from './EventRow';
 import { PersonalEventForm } from './PersonalEventForm';
 import { PersonalEventRow } from './PersonalEventRow';
+import { PrepDialog } from './planner/PrepDialog';
 import { TaskForm } from './planner/TaskForm';
 import { TaskRow } from './planner/TaskRow';
 
@@ -54,6 +55,12 @@ function ClockIcon() {
   );
 }
 
+/** Nothing left to prepare for: both the deadline and the event are in the past. */
+function isOver(event: EventItem, today: string): boolean {
+  const last = event.eventDateEnd || event.eventDate || event.deadlineDate;
+  return !!last && last.slice(0, 10) < today;
+}
+
 function dayLabel(day: string): string {
   const { month, date } = dayParts(day);
   return `${date} ${MONTHS[month - 1]}`;
@@ -73,6 +80,7 @@ export function EventCalendar({ events, category, favorites, onToggleFav, person
   const [editing, setEditing] = useState<string | null>(null);
   // The task whose form is open; null = a new one for the chosen day.
   const [taskForm, setTaskForm] = useState<{ task: Task | null; day: string } | null>(null);
+  const [preparing, setPreparing] = useState<EventItem | null>(null);
   // Where to scroll after the next render: the details as a whole or one event in them.
   // A ref, not state — the click that sets it always changes `scrollTick` too.
   const scrollTo = useRef<string | null>(null);
@@ -350,11 +358,18 @@ export function EventCalendar({ events, category, favorites, onToggleFav, person
               colorKey={colorKey(event)}
               fav={favorites.has(event.id)}
               onToggleFav={() => onToggleFav(event.id)}
-            />
+            >
+              {planner?.data && !isOver(event, today) && !planner.tasks.some((t) => t.eventId === event.id) && (
+                <button className="ts-btn-ghost" onClick={() => setPreparing(event)}>
+                  Разложить на шаги
+                </button>
+              )}
+            </EventRow>
           ))}
           {details.size === 0 && ownDetails.length === 0 && dayTasks.length + dueTasks.length === 0 && editing !== 'new' && <p className="ts-calendar-none">В этот день ничего нет</p>}
         </section>
       )}
+      {planner && preparing && <PrepDialog planner={planner} event={preparing} onClose={() => setPreparing(null)} />}
       {planner && taskForm && (
         <TaskForm planner={planner} task={taskForm.task} day={taskForm.day} onClose={() => setTaskForm(null)} />
       )}

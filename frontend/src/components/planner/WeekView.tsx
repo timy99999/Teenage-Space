@@ -5,6 +5,7 @@ import { addDays, dayLabel, mondayOf, rangeLabel, WEEKDAYS, WEEKDAYS_SHORT } fro
 import { repeats, tasksOn, type Task } from '../../lib/planner';
 import type { PersonalEvent } from '../../types';
 import { DayEvents } from './DayEvents';
+import { Lessons } from './Lessons';
 import { TaskRow } from './TaskRow';
 
 interface WeekViewProps {
@@ -15,16 +16,18 @@ interface WeekViewProps {
   onNew: (day: string) => void;
   onMove: (tasks: Task[]) => void;
   onOwn: (event: PersonalEvent) => void;
+  onLessons: () => void;
 }
 
 /** Seven columns, or a list of days on a narrow screen. Tasks are dragged between days with
  *  a mouse; «Перенести» does the same everywhere. */
-export function WeekView({ planner, today, entries, onOpen, onNew, onMove, onOwn }: WeekViewProps) {
+export function WeekView({ planner, today, entries, onOpen, onNew, onMove, onOwn, onLessons }: WeekViewProps) {
   const [monday, setMonday] = useState(() => mondayOf(today));
   const [over, setOver] = useState<string | null>(null);
   const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
 
   const { ensure } = planner;
+  const showLessons = planner.data?.settings.lessonsOn;
   useEffect(() => ensure(monday), [ensure, monday]);
 
   const drop = (id: string, day: string) => {
@@ -51,10 +54,14 @@ export function WeekView({ planner, today, entries, onOpen, onNew, onMove, onOwn
           ›
         </button>
       </div>
+      <button className="ts-btn-ghost ts-week-lessons" onClick={onLessons}>
+        Расписание уроков
+      </button>
       <div className="ts-week">
         {days.map((day, i) => {
           const tasks = tasksOn(planner.tasks, planner.marks, day);
           const events = entriesOn(entries, day);
+          const lessons = showLessons ? planner.lessons.filter((l) => l.weekday === i + 1) : [];
           return (
             <section
               key={day}
@@ -79,6 +86,7 @@ export function WeekView({ planner, today, entries, onOpen, onNew, onMove, onOwn
                   +
                 </button>
               </header>
+              {lessons.length > 0 && <Lessons lessons={lessons} />}
               {events.length > 0 && <DayEvents entries={events} onOwn={onOwn} />}
               <ul className="ts-tasks">
                 {tasks.map((item) => {

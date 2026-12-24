@@ -6,6 +6,9 @@ import {
   dayKey,
   repeats,
   type DayStatus,
+  type FocusEntry,
+  type Goal,
+  type Lesson,
   type PlannerData,
   type PlannerSettings,
   type Task,
@@ -13,8 +16,13 @@ import {
 } from '../lib/planner';
 import { todayInBishkek } from '../lib/habits';
 import { trackFeature } from '../lib/tracking';
+import type { Period } from '../lib/plannerStats';
+import type { FinishedFocus } from './usePomodoro';
 
 const NO_TASKS: Task[] = [];
+const NO_GOALS: Goal[] = [];
+const NO_LESSONS: Lesson[] = [];
+const NO_FOCUS: FocusEntry[] = [];
 
 /** Tasks of the planner. `save`, `remove` and `saveSettings` reject on failure; the quick
  *  ones (`setDone`, `skip`, `move`) show the change at once, undo it on failure and say so. */
@@ -143,6 +151,14 @@ export function usePlanner() {
     );
   }, []);
 
+  /** All or none of them. */
+  const saveMany = useCallback(async (drafts: TaskDraft[]) => {
+    await queue.current;
+    const saved = await api.post<Task[]>('/planner/tasks/batch', { tasks: drafts });
+    latest.current += 1;
+    setData((prev) => prev && { ...prev, tasks: [...prev.tasks, ...saved] });
+  }, []);
+
   const remove = useCallback(async (id: string) => {
     await queue.current;
     await api.del(`/planner/tasks/${id}`);
@@ -153,15 +169,77 @@ export function usePlanner() {
 
   const saveSettings = useCallback(async (settings: PlannerSettings) => {
     await api.patch('/planner/settings', settings);
-    const channels = [settings.remindBot && 'bot', settings.remindPush && 'push'].filter(Boolean).join('+');
-    trackFeature('planner_reminder', channels || 'off');
     setData((prev) => prev && { ...prev, settings });
   }, []);
 
+  const addGoal = useCallback(async (title: string, period: Period, day: string) => {
+    const goal = await api.post<Goal>('/planner/goals', { title, period, day });
+    trackFeature('planner_goal', period);
+    latest.current += 1;
+    setData((prev) => prev && { ...prev, goals: [...prev.goals, goal] });
+  }, []);
+
+  const setGoalDone = useCallback(
+    (id: string, done: boolean) => {
+      setData((prev) => prev && { ...prev, goals: prev.goals.map((g) => (g.id === id ? { ...g, done } : g)) });
+      send(() => api.patch(`/planner/goals/${id}`, { done }), 'Не удалось сохранить отметку');
+    },
+    [send]
+  );
+
+  const removeGoal = useCallback(async (id: string) => {
+    await queue.current;
+    await api.del(`/planner/goals/${id}`);
+    latest.current += 1;
+    setData((prev) => prev && { ...prev, goals: prev.goals.filter((g) => g.id !== id) });
+  }, []);
+
+  const saveLesson = useCallback(async (lesson: Omit<Lesson, 'id'>, id?: string) => {
+    const saved = id
+      ? await api.put<Lesson>(`/planner/lessons/${id}`, lesson)
+      : await api.post<Lesson>('/planner/lessons', lesson);
+    if (!id) trackFeature('planner_lesson');
+    latest.current += 1;
+    setData((prev) => {
+      if (!prev) return prev;
+      const lessons = [...prev.lessons.filter((l) => l.id !== saved.id), saved];
+      return { ...prev, lessons: lessons.sort((a, b) => a.weekday - b.weekday || a.startTime.localeCompare(b.startTime)) };
+    });
+  }, []);
+
+  const removeLesson = useCallback(async (id: string) => {
+    await api.del(`/planner/lessons/${id}`);
+    latest.current += 1;
+    setData((prev) => prev && { ...prev, lessons: prev.lessons.filter((l) => l.id !== id) });
+  }, []);
+
+  /** Loaded again rather than added: another tab may have reported the same one. */
+  const addFocus = useCallback(
+    (focus: FinishedFocus) => {
+      trackFeature('planner_focus');
+      send(() => api.post('/planner/focus', focus, { keepalive: true }), 'Не удалось сохранить помодоро');
+      reload();
+    },
+    [send, reload]
+  );
+
   const tasks = data?.tasks ?? NO_TASKS;
+  const goals = data?.goals ?? NO_GOALS;
+  const lessons = data?.lessons ?? NO_LESSONS;
+  const focus = data?.focus ?? NO_FOCUS;
+  const actions = useMemo(
+    () => ({
+      reload, ensure, setDone, skip, move, save, saveMany, remove, saveSettings,
+      addGoal, setGoalDone, removeGoal, saveLesson, removeLesson, addFocus
+    }),
+    [
+      reload, ensure, setDone, skip, move, save, saveMany, remove, saveSettings,
+      addGoal, setGoalDone, removeGoal, saveLesson, removeLesson, addFocus
+    ]
+  );
   return useMemo(
-    () => ({ data, tasks, marks, error, reload, ensure, setDone, skip, move, save, remove, saveSettings }),
-    [data, tasks, marks, error, reload, ensure, setDone, skip, move, save, remove, saveSettings]
+    () => ({ data, tasks, marks, goals, lessons, focus, error, ...actions }),
+    [data, tasks, marks, goals, lessons, focus, error, actions]
   );
 }
 

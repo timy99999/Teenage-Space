@@ -4,11 +4,13 @@ import { useUI } from '../../contexts/UIContext';
 import type { useHabits } from '../../hooks/useHabits';
 import type { Planner } from '../../hooks/usePlanner';
 import { entriesOn, type CalendarEntry } from '../../lib/calendar';
-import { addDays, cellState, dayLabel, inRowOrder } from '../../lib/habits';
-import { doneToday, emptyDraft, overdue, relativeDay, tasksOn, type DayTask, type Task } from '../../lib/planner';
-import type { PersonalEvent } from '../../types';
+import { addDays, cellState, dayLabel, inRowOrder, mondayOf, weekdayOf } from '../../lib/habits';
+import { doneToday, emptyDraft, overdue, overload, relativeDay, tasksOn, type DayTask, type Task } from '../../lib/planner';
+import type { EventItem, PersonalEvent } from '../../types';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { DayEvents } from './DayEvents';
+import { GoalList } from './GoalList';
+import { Lessons } from './Lessons';
 import { TaskRow } from './TaskRow';
 
 const DEADLINE_DAYS = 7;
@@ -22,6 +24,7 @@ interface TodayViewProps {
   onNew: (title: string) => void;
   onMove: (tasks: Task[]) => void;
   onOwn: (event: PersonalEvent) => void;
+  onPrepare: (event: EventItem) => void;
 }
 
 function Block({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
@@ -36,7 +39,7 @@ function Block({ title, action, children }: { title: string; action?: ReactNode;
   );
 }
 
-export function TodayView({ planner, today, entries, habits, onOpen, onNew, onMove, onOwn }: TodayViewProps) {
+export function TodayView({ planner, today, entries, habits, onOpen, onNew, onMove, onOwn, onPrepare }: TodayViewProps) {
   const { flash } = useUI();
   const [title, setTitle] = useState('');
   const [adding, setAdding] = useState(false);
@@ -54,11 +57,17 @@ export function TodayView({ planner, today, entries, habits, onOpen, onNew, onMo
   const deadlines = [
     ...planner.tasks
       .filter((t) => !t.doneAt && t.deadlineDay && t.deadlineDay >= today && t.deadlineDay <= lastDay && (t.day || t.deadlineDay > today))
-      .map((task) => ({ day: task.deadlineDay!, id: task.id, title: task.title, open: () => onOpen(task, today) })),
+      .map((task) => ({ day: task.deadlineDay!, id: task.id, title: task.title, open: () => onOpen(task, today), event: null as EventItem | null })),
     ...entries.flatMap((e) =>
-      e.kind === 'deadline' && e.start > today && e.start <= lastDay ? [{ day: e.start, id: e.event.id, title: e.event.title, open: null }] : []
+      e.kind === 'deadline' && e.start > today && e.start <= lastDay ? [{ day: e.start, id: e.event.id, title: e.event.title, open: null, event: e.event }] : []
     )
   ].sort((a, b) => a.day.localeCompare(b.day));
+
+  const crowded = Array.from({ length: DEADLINE_DAYS }, (_, i) => addDays(today, i)).flatMap((day) => {
+    const events = entries.filter((e) => e.kind === 'deadline' && e.start === day).length;
+    return overload(planner.tasks, planner.marks, day, today, events) ?? [];
+  });
+  const lessons = planner.data?.settings.lessonsOn ? planner.lessons.filter((l) => l.weekday === weekdayOf(today)) : [];
 
   const { data: habitData, at } = habits;
   const dueHabits = at
@@ -133,6 +142,12 @@ export function TodayView({ planner, today, entries, habits, onOpen, onNew, onMo
           </button>
         </form>
 
+        {crowded.length > 0 && (
+          <p className="ts-planner-warning">
+            Много всего: {crowded.join(', ')}. Может, что-то перенести? <Link to="/cabinet/planner?view=week">Открыть неделю</Link>
+          </p>
+        )}
+
         {late.length > 0 && (
           <Block
             title={`Просрочено · ${late.length}`}
@@ -173,6 +188,11 @@ export function TodayView({ planner, today, entries, habits, onOpen, onNew, onMo
       </div>
 
       <aside>
+        {lessons.length > 0 && (
+          <Block title="Уроки">
+            <Lessons lessons={lessons} />
+          </Block>
+        )}
         <Block title="Мероприятия">
           {entriesOn(entries, today).length ? (
             <DayEvents entries={entriesOn(entries, today)} onOwn={onOwn} />
@@ -195,11 +215,19 @@ export function TodayView({ planner, today, entries, habits, onOpen, onNew, onMo
                   ) : (
                     <Link to={`/cabinet/planner?event=${d.id}`}>{d.title}</Link>
                   )}
+                  {d.event && !planner.tasks.some((t) => t.eventId === d.id) && (
+                    <button type="button" className="prepare" onClick={() => onPrepare(d.event!)}>
+                      Подготовиться
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>
           </Block>
         )}
+        <Block title="Цели недели">
+          <GoalList planner={planner} period="week" start={mondayOf(today)} canAdd />
+        </Block>
         {dueHabits.length > 0 && (
           <Block title="Привычки">
             <ul className="ts-planner-habits">

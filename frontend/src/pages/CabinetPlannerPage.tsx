@@ -3,32 +3,43 @@ import { useSearchParams } from 'react-router-dom';
 import { EventCalendar } from '../components/EventCalendar';
 import { Loader } from '../components/Loader';
 import { PersonalEventForm } from '../components/PersonalEventForm';
+import { FocusView } from '../components/planner/FocusView';
+import { LessonsDialog } from '../components/planner/LessonsDialog';
+import { MorningPlan } from '../components/planner/MorningPlan';
 import { MoveDialog } from '../components/planner/MoveDialog';
 import { PlannerChannels } from '../components/planner/PlannerChannels';
+import { PrepDialog } from '../components/planner/PrepDialog';
+import { ResultsView } from '../components/planner/ResultsView';
 import { TaskForm } from '../components/planner/TaskForm';
 import { TaskRow } from '../components/planner/TaskRow';
 import { TodayView } from '../components/planner/TodayView';
 import { WeekView } from '../components/planner/WeekView';
+import { useAuth } from '../contexts/AuthContext';
 import { useCalendar } from '../contexts/CalendarContext';
 import { useFavorites } from '../hooks/useFavorites';
 import { useHabits } from '../hooks/useHabits';
 import { usePersonalEvents } from '../hooks/usePersonalEvents';
 import { usePlanner } from '../hooks/usePlanner';
+import { clock, usePomodoro } from '../hooks/usePomodoro';
 import { calendarEntries } from '../lib/calendar';
 import { plural } from '../data/constants';
 import { undated, type Task } from '../lib/planner';
-import type { PersonalEvent } from '../types';
+import type { EventItem, PersonalEvent } from '../types';
 
 const VIEWS = [
   { key: 'today', label: 'Сегодня' },
   { key: 'week', label: 'Неделя' },
   { key: 'month', label: 'Месяц' },
-  { key: 'someday', label: 'Без даты' }
+  { key: 'someday', label: 'Без даты' },
+  { key: 'results', label: 'Цели и итоги' },
+  { key: 'focus', label: 'Помодоро' }
 ];
 
 /** Tasks together with what the calendar and the habit tracker hold for the same days. */
 export function CabinetPlannerPage() {
+  const { session } = useAuth();
   const planner = usePlanner();
+  const pomodoro = usePomodoro(session?.user.id ?? '', planner.addFocus);
   const calendar = useCalendar();
   const personal = usePersonalEvents();
   const habits = useHabits();
@@ -37,6 +48,8 @@ export function CabinetPlannerPage() {
   const view = VIEWS.find((v) => v.key === params.get('view'))?.key ?? 'today';
   const [form, setForm] = useState<{ task: Task | null; day: string | null; title?: string } | null>(null);
   const [moving, setMoving] = useState<Task[]>([]);
+  const [preparing, setPreparing] = useState<EventItem | null>(null);
+  const [lessonsOpen, setLessonsOpen] = useState(false);
   const [own, setOwn] = useState<PersonalEvent | null>(null);
 
   const entries = useMemo(() => calendarEntries(calendar.events, personal.own), [calendar.events, personal.own]);
@@ -71,6 +84,7 @@ export function CabinetPlannerPage() {
           >
             {v.label}
             {v.key === 'someday' && someday.length > 0 && ` · ${someday.length}`}
+            {v.key === 'focus' && pomodoro.started && ` · ${clock(pomodoro.remaining)}`}
           </button>
         ))}
       </div>
@@ -103,6 +117,7 @@ export function CabinetPlannerPage() {
               onNew={(title) => setForm({ task: null, day: today, title })}
               onMove={setMoving}
               onOwn={setOwn}
+              onPrepare={setPreparing}
             />
           )}
           {view === 'week' && (
@@ -114,8 +129,11 @@ export function CabinetPlannerPage() {
               onNew={(day) => setForm({ task: null, day })}
               onMove={setMoving}
               onOwn={setOwn}
+              onLessons={() => setLessonsOpen(true)}
             />
           )}
+          {view === 'results' && <ResultsView planner={planner} today={today} />}
+          {view === 'focus' && <FocusView planner={planner} today={today} pomodoro={pomodoro} />}
           {view === 'someday' && (
             <>
               <div className="ts-planner-block-head">
@@ -154,11 +172,14 @@ export function CabinetPlannerPage() {
                 Время выбирается в самой задаче. Название задачи будет видно в сообщении и на заблокированном экране.
               </p>
               <PlannerChannels planner={planner} />
+              <MorningPlan planner={planner} />
             </section>
           )}
         </div>
       )}
 
+      {lessonsOpen && <LessonsDialog planner={planner} onClose={() => setLessonsOpen(false)} />}
+      {preparing && <PrepDialog planner={planner} event={preparing} onClose={() => setPreparing(null)} />}
       {form && <TaskForm planner={planner} {...form} onClose={() => setForm(null)} />}
       {moving.length > 0 && (
         <MoveDialog
