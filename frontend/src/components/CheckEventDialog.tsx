@@ -6,7 +6,8 @@ import type { CheckKind, EventItem } from '../types';
 export const CHECK_KINDS: { key: CheckKind; label: string }[] = [
   { key: 'duplicate', label: 'Совпадения' },
   { key: 'missing', label: 'Не хватает инфы' },
-  { key: 'misinfo', label: 'Дизинфа' }
+  { key: 'misinfo', label: 'Дизинфа' },
+  { key: 'links', label: 'Нерабочие ссылки' }
 ];
 
 interface CheckEventDialogProps {

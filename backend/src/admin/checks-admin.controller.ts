@@ -6,13 +6,17 @@ import { RequirePerm } from '../auth/require-perm.decorator';
 import { SupabaseAuthGuard } from '../auth/supabase-auth.guard';
 import { CurrentUser } from '../auth/supabase-user.decorator';
 import { ChecksAdminService } from './checks-admin.service';
-import { DistinctPairDto, SaveCheckDto } from './dto/check.dto';
+import { DistinctPairDto, IgnoreLinkDto, SaveCheckDto } from './dto/check.dto';
+import { LinkCheckerService } from './link-checker.service';
 
 @Controller('admin/checks')
 @UseGuards(SupabaseAuthGuard, AdminGuard, PermissionGuard)
 @RequirePerm('checks')
 export class ChecksAdminController {
-  constructor(private readonly checks: ChecksAdminService) {}
+  constructor(
+    private readonly checks: ChecksAdminService,
+    private readonly links: LinkCheckerService
+  ) {}
 
   @Get()
   overview() {
@@ -23,6 +27,18 @@ export class ChecksAdminController {
   @HttpCode(204)
   markDistinct(@Body() { a, b }: DistinctPairDto) {
     return this.checks.markDistinct(a, b);
+  }
+
+  @Post('links/run')
+  @HttpCode(204)
+  checkLinks() {
+    return this.links.run();
+  }
+
+  @Post('links/ignore')
+  @HttpCode(204)
+  ignoreLink(@Body() { url }: IgnoreLinkDto) {
+    return this.links.ignore(url);
   }
 
   @Get(':eventId')

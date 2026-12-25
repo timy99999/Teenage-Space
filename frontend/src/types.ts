@@ -129,7 +129,7 @@ export interface EventDraft {
   event: EventItem;
 }
 
-export type CheckKind = 'duplicate' | 'missing' | 'misinfo';
+export type CheckKind = 'duplicate' | 'missing' | 'misinfo' | 'links';
 
 /** A published event on the «Проверка» page. */
 export interface CheckedEvent {
@@ -137,6 +137,7 @@ export interface CheckedEvent {
   /** Required and optional fields left empty. */
   missing: string[];
   optional: string[];
+  brokenLinks: { label: string; url: string; problem: string }[];
   /** Blocks an admin sent it to, with their comment. */
   kinds: CheckKind[];
   comment: string;

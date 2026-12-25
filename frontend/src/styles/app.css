@@ -1490,6 +1490,22 @@ a.ts-draft-source {
   gap: 10px;
   margin-bottom: 12px;
 }
+.ts-check-link a {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: inherit;
+}
+.ts-check-link button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
 .ts-check-actions {
   display: flex;
   flex-wrap: wrap;

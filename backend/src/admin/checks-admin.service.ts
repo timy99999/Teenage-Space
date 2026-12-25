@@ -3,6 +3,7 @@ import { EventRow, mapEvent } from '../common/mappers';
 import { SupabaseService } from '../supabase/supabase.service';
 import { missingFields, optionalFields } from './drafts-admin.service';
 import { CheckKind, SaveCheckDto } from './dto/check.dto';
+import { BrokenLink, eventLinks, LinkCheckerService } from './link-checker.service';
 import { findSimilarPairs } from './similar-events';
 
 interface CheckRow {
@@ -25,14 +26,18 @@ function gaps(event: ReturnType<typeof mapEvent>) {
 
 @Injectable()
 export class ChecksAdminService {
-  constructor(private readonly supabase: SupabaseService) {}
+  constructor(
+    private readonly supabase: SupabaseService,
+    private readonly links: LinkCheckerService
+  ) {}
 
   async overview() {
     const db = this.supabase.client;
-    const [events, checks, distinct] = await Promise.all([
+    const [events, checks, distinct, broken] = await Promise.all([
       db.from('events').select('*').eq('archived', false).order('created_at', { ascending: false }),
       db.from('event_checks').select('event_id, kinds, comment'),
-      db.from('event_distinct_pairs').select('event_a, event_b')
+      db.from('event_distinct_pairs').select('event_a, event_b'),
+      this.links.broken()
     ]);
     const error = events.error ?? checks.error ?? distinct.error;
     if (error) throw error;
@@ -49,6 +54,12 @@ export class ChecksAdminService {
       items: published.map((event) => ({
         event,
         ...(event.isPast ? { missing: [], optional: [] } : gaps(event)),
+        brokenLinks: event.isPast
+          ? []
+          : eventLinks(event).flatMap((l): BrokenLink[] => {
+              const problem = broken.get(l.url);
+              return problem ? [{ ...l, problem }] : [];
+            }),
         kinds: byEvent.get(event.id)?.kinds ?? [],
         comment: byEvent.get(event.id)?.comment ?? ''
       })),

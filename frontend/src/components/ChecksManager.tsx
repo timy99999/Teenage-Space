@@ -19,6 +19,7 @@ export function ChecksManager() {
   const [data, setData] = useState<ChecksOverview | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [checkingLinks, setCheckingLinks] = useState(false);
   const [editTarget, setEditTarget] = useState<EventItem | null>(null);
   const [checkTarget, setCheckTarget] = useState<EventItem | null>(null);
   const [archiveTarget, setArchiveTarget] = useState<EventItem | null>(null);
@@ -64,9 +65,10 @@ export function ChecksManager() {
     .filter((i) => i.missing.length || i.optional.length || i.kinds.includes('missing'))
     .sort((a, b) => rank(a) - rank(b));
   const misinfo = sentTo('misinfo');
+  const badLinks = data.items.filter((i) => i.brokenLinks.length || i.kinds.includes('links'));
 
   const card = (item: CheckedEvent, kind: CheckKind) => {
-    const { event, kinds, comment, missing, optional } = item;
+    const { event, kinds, comment, missing, optional, brokenLinks } = item;
     const sent = kinds.includes(kind);
     return (
       <EventCard
@@ -95,6 +97,22 @@ export function ChecksManager() {
                 <b>Можно дополнить:</b> {optional.join(', ')}
               </div>
             )}
+            {kind === 'links' &&
+              brokenLinks.map((l) => (
+                <div className="ts-draft-note missing ts-check-link" key={l.url}>
+                  <b>{l.label}:</b> {l.problem}
+                  <a href={l.url} target="_blank" rel="noopener noreferrer" title={l.url}>
+                    {l.url}
+                  </a>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => run(() => api.post('/admin/checks/links/ignore', { url: l.url }), 'Ссылка отмечена рабочей')}
+                  >
+                    Ссылка работает
+                  </button>
+                </div>
+              ))}
           </div>
         }
         footer={
@@ -135,7 +153,7 @@ export function ChecksManager() {
   return (
     <section style={{ marginTop: 20 }}>
       <div className="desc">
-        Опубликованные мероприятия. Похожие названия и пустые поля находятся сами, остальное админы отправляют кнопкой
+        Опубликованные мероприятия. Похожие названия, пустые поля и нерабочие ссылки находятся сами, остальное админы отправляют кнопкой
         «На проверку» в меню карточки.
       </div>
 
@@ -172,6 +190,27 @@ export function ChecksManager() {
         <div className="ts-card-grid ts-check-grid">{misinfo.map((i) => card(i, 'misinfo'))}</div>
       ) : (
         <div className="desc">Сюда попадают карточки, которые отправил админ. Сейчас их нет</div>
+      )}
+
+      <h2 className="ts-check-title">Нерабочие ссылки ({badLinks.length})</h2>
+      <div className="ts-check-pair-head">
+        <span className="desc">Ссылки проверяются каждую ночь. Telegram и Instagram так проверить нельзя.</span>
+        <button
+          className="ts-btn-outline small"
+          disabled={busy}
+          onClick={async () => {
+            setCheckingLinks(true);
+            await run(() => api.post('/admin/checks/links/run'), 'Ссылки проверены');
+            setCheckingLinks(false);
+          }}
+        >
+          {checkingLinks ? 'Проверяю, это займёт до минуты...' : 'Проверить сейчас'}
+        </button>
+      </div>
+      {badLinks.length ? (
+        <div className="ts-card-grid ts-check-grid">{badLinks.map((i) => card(i, 'links'))}</div>
+      ) : (
+        <div className="desc">Нерабочих ссылок нет</div>
       )}
 
       {editTarget && <EditEventModal event={editTarget} onClose={() => setEditTarget(null)} onSaved={reload} />}
