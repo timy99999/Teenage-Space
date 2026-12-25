@@ -1,4 +1,4 @@
-import { ArrayUnique, IsArray, IsIn, IsString, Length, MaxLength } from 'class-validator';
+import { ArrayUnique, IsArray, IsBoolean, IsIn, IsString, Length, MaxLength } from 'class-validator';
 
 export const CHECK_KINDS = ['duplicate', 'missing', 'misinfo', 'links'] as const;
 export type CheckKind = (typeof CHECK_KINDS)[number];
@@ -13,6 +13,11 @@ export class SaveCheckDto {
   @IsString()
   @MaxLength(1000, { message: 'Комментарий: до 1000 символов' })
   comment!: string;
+}
+
+export class ReportNotifyDto {
+  @IsBoolean()
+  on!: boolean;
 }
 
 export class IgnoreLinkDto {

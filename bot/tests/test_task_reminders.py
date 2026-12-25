@@ -70,3 +70,12 @@ async def test_a_task_held_up_too_long_is_dropped(run):
 def test_button_data_fits_telegrams_limit(day):
     buttons = [b for line in task_keyboard(TASK_ID, day).inline_keyboard for b in line]
     assert all(len(b.callback_data.encode()) <= 64 for b in buttons)
+
+
+async def test_a_report_reaches_an_admin_escaped_and_with_a_link(run):
+    row = _row(60, title="Хакатон <b>")
+    row["kind"] = "report"
+    row["payload"]["message"] = "Дата < неверная"
+    [(_, text, keyboard)] = (await run(row))[0]
+    assert "Хакатон &lt;b&gt;" in text and "Дата &lt; неверная" in text
+    assert "/admin?tab=checks" in text and keyboard is None

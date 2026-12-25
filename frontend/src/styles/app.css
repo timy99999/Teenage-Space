@@ -1548,8 +1548,32 @@ a.ts-draft-source {
   background: none;
   color: inherit;
   font: inherit;
+  text-align: left;
   text-decoration: underline;
   cursor: pointer;
+}
+.ts-report-badge {
+  display: inline-block;
+  min-width: 20px;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: #d64545;
+  color: #fff;
+  font-family: 'Open Sans', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+.ts-settings-row.ts-report-notify {
+  border-top: 0;
+  padding-top: 0;
+  max-width: 520px;
+  margin-bottom: 14px;
+}
+.ts-check-author {
+  margin-top: 2px;
 }
 .ts-check-report {
   white-space: pre-line;

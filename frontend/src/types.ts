@@ -152,7 +152,7 @@ export interface CheckedEvent {
   kinds: CheckKind[];
   comment: string;
   /** What visitors wrote with «Сообщить об ошибке», newest first. */
-  reports: { id: string; message: string; createdAt: string }[];
+  reports: { id: string; message: string; createdAt: string; author: { id: string; name: string } | null }[];
 }
 
 export interface ChecksOverview {

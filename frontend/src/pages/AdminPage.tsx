@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useUI } from '../contexts/UIContext';
 import { useAdminSubmissions } from '../hooks/useAdminSubmissions';
@@ -8,6 +8,8 @@ import { useAdminArchivedEvents } from '../hooks/useAdminArchivedEvents';
 import { useNews } from '../hooks/useNews';
 import { useEducation, useEducationTracks } from '../hooks/useEducation';
 import { api } from '../lib/api';
+import { useReportCount } from '../hooks/useReportCount';
+import { ReportBadge } from '../components/ReportBadge';
 import { Chip } from '../components/Chip';
 import { CATS } from '../data/constants';
 import { PostSiteInfo, PostCardInfo, emptyPostForm, postFormPayload } from '../components/PostForm';
@@ -34,7 +36,6 @@ const TABS = [
   { key: 'analytics', label: 'Аналитика', perm: 'analytics' }
 ] as const;
 
-type TabKey = (typeof TABS)[number]['key'];
 
 const STATUS_LABEL: Record<SubmissionStatus, string> = {
   pending: 'На проверке',
@@ -79,7 +80,10 @@ function buildFormFromSubmission(s: AdminSubmission): PostFormValue {
 export function AdminPage() {
   const { profile, isAdmin, hasPerm } = useAuth();
   const navigate = useNavigate();
-  const [tab, setTab] = useState<TabKey>('moderation');
+  // In the address, so that a notification can open the right page.
+  const [params, setParams] = useSearchParams();
+  const tab = TABS.find((t) => t.key === params.get('tab'))?.key ?? 'moderation';
+  const reports = useReportCount();
 
   useEffect(() => {
     if (profile && !isAdmin) navigate('/');
@@ -100,10 +104,11 @@ export function AdminPage() {
             <button
               key={t.key}
               className={`ts-theme-btn${tab === t.key ? ' on' : ''}${locked ? ' locked' : ''}`}
-              onClick={() => setTab(t.key)}
+              onClick={() => setParams({ tab: t.key }, { replace: true })}
             >
               {locked && '🔒 '}
               {t.label}
+              {t.key === 'checks' && <ReportBadge count={reports} />}
             </button>
           );
         })}

@@ -357,7 +357,7 @@ export class PlannerService {
       db
         .from('bot_reminders')
         .delete()
-        .in('kind', ['task', 'agenda'])
+        .in('kind', ['task', 'agenda', 'report'])
         .lt('fire_at', new Date(Date.now() - KEEP_SENT_DAYS * 24 * HOUR_MS).toISOString())
     ]);
     for (const { error } of results) if (error) this.logger.error('Planner cleanup failed', error);

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useAuth } from '../contexts/AuthContext';
 import { useUI } from '../contexts/UIContext';
 import { api } from '../lib/api';
 import type { EventItem } from '../types';
@@ -7,6 +8,7 @@ import type { EventItem } from '../types';
 /** «Сообщить об ошибке» under an opened event: the text goes to admins, to the «Проверка» page. */
 export function ReportButton({ event }: { event: EventItem }) {
   const { flash } = useUI();
+  const { session } = useAuth();
   const [open, setOpen] = useState(false);
   // Kept here, so closing the window by accident does not lose the text.
   const [message, setMessage] = useState('');
@@ -14,6 +16,11 @@ export function ReportButton({ event }: { event: EventItem }) {
 
   // Off the site already: nobody would fix it.
   if (event.archived) return null;
+
+  function start() {
+    if (session) setOpen(true);
+    else flash('Войдите или создайте аккаунт, чтобы сообщить об ошибке');
+  }
 
   const close = () => setOpen(false);
 
@@ -33,7 +40,7 @@ export function ReportButton({ event }: { event: EventItem }) {
 
   return (
     <>
-      <button type="button" className="ts-report-btn" onClick={() => setOpen(true)}>
+      <button type="button" className="ts-report-btn" onClick={start}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M5 21V4M5 4h12l-2 4 2 4H5" />
         </svg>
@@ -62,6 +69,7 @@ export function ReportButton({ event }: { event: EventItem }) {
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                 />
+                <span className="ts-interest-notify-hint">Администраторы увидят ваше имя и сообщение</span>
               </div>
               <div className="ts-confirm-actions">
                 <button className="ts-btn-ghost" onClick={close}>

@@ -7,7 +7,7 @@ import { SupabaseService } from '../supabase/supabase.service';
 import { PushPayload, submissionMessage } from './messages';
 import { PushSettingsDto, SubscribeDto } from './push.dto';
 
-export type PushKind = 'deadlines' | 'events' | 'recommendations' | 'submissions' | 'habits' | 'tasks';
+export type PushKind = 'deadlines' | 'events' | 'recommendations' | 'submissions' | 'habits' | 'tasks' | 'reports';
 
 export interface QueueItem {
   user_id: string;
@@ -77,7 +77,7 @@ export class PushService {
     return { available: true as const, publicKey: this.vapid.publicKey, settings: data ?? DEFAULT_SETTINGS };
   }
 
-  async updateSettings(userId: string, dto: PushSettingsDto): Promise<void> {
+  async updateSettings(userId: string, dto: PushSettingsDto & { reports?: boolean }): Promise<void> {
     const patch = Object.fromEntries(Object.entries(dto).filter(([, v]) => v !== undefined));
     const { error } = await this.supabase.client.from('push_settings').upsert({ user_id: userId, ...patch });
     if (error) throw error;
@@ -189,7 +189,7 @@ export class PushService {
     const [recipients, devices] = await Promise.all([
       this.supabase.client
         .from('push_recipients')
-        .select('user_id, deadlines, events, recommendations, submissions, habits, tasks')
+        .select('user_id, deadlines, events, recommendations, submissions, habits, tasks, reports')
         .in('user_id', userIds),
       this.supabase.client.from('push_subscriptions').select('id, user_id, endpoint, p256dh, auth').in('user_id', userIds)
     ]);

@@ -9,7 +9,7 @@ import { ProfileRow, mapProfile } from '../common/mappers';
 const TOKEN_TTL_MS = 15 * 60 * 1000;
 
 /** Reminders that belong to the account rather than the chat: pointless once unlinked. */
-const ACCOUNT_KINDS = ['recommendation', 'task', 'agenda'];
+const ACCOUNT_KINDS = ['recommendation', 'task', 'agenda', 'report'];
 
 export interface TelegramLinkRow {
   telegram_id: number;

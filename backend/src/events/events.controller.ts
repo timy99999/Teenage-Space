@@ -1,6 +1,10 @@
-import { Body, Controller, Get, Header, HttpCode, Param, Post, Query, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Get, Header, HttpCode, Param, Post, Query, UseGuards, UseInterceptors } from '@nestjs/common';
 import { CacheInterceptor, CacheTTL } from '@nestjs/cache-manager';
 import { Throttle } from '@nestjs/throttler';
+import type { User } from '@supabase/supabase-js';
+import { SupabaseAuthGuard } from '../auth/supabase-auth.guard';
+import { CurrentUser } from '../auth/supabase-user.decorator';
+import { EventReportsService } from './event-reports.service';
 import { EventsService } from './events.service';
 import { QueryEventsDto } from './query-events.dto';
 import { ReportEventDto } from './report-event.dto';
@@ -14,7 +18,10 @@ const CACHE_CONTROL = 'public, max-age=60, s-maxage=60, stale-while-revalidate=8
 @UseInterceptors(CacheInterceptor)
 @CacheTTL(60000)
 export class EventsController {
-  constructor(private readonly events: EventsService) {}
+  constructor(
+    private readonly events: EventsService,
+    private readonly reports: EventReportsService
+  ) {}
 
   @Get()
   @Header('Cache-Control', CACHE_CONTROL)
@@ -28,11 +35,11 @@ export class EventsController {
     return this.events.findOne(id);
   }
 
-  /** «Сообщить об ошибке»: open to guests, and nothing about the sender is stored. */
   @Post(':id/reports')
   @HttpCode(204)
+  @UseGuards(SupabaseAuthGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
-  report(@Param('id') id: string, @Body() { message }: ReportEventDto) {
-    return this.events.report(id, message);
+  report(@Param('id') id: string, @Body() { message }: ReportEventDto, @CurrentUser() user: User) {
+    return this.reports.create(id, message, user.id);
   }
 }

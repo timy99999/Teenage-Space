@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useUI } from '../contexts/UIContext';
+import { useReportCount } from '../hooks/useReportCount';
 import { useSubmissions } from '../hooks/useSubmissions';
 import { api } from '../lib/api';
 import { trackFeature } from '../lib/tracking';
@@ -9,6 +10,7 @@ import { interestLabel } from '../data/constants';
 import { BarsCard } from '../components/BarsCard';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { InstallAppCard } from '../components/InstallAppCard';
+import { ReportBadge } from '../components/ReportBadge';
 import { PushCard } from '../components/PushCard';
 import { Loader } from '../components/Loader';
 import type { Profile } from '../types';
@@ -31,6 +33,7 @@ function PencilIcon() {
 export function ProfilePage() {
   const navigate = useNavigate();
   const { session, profile, loading, isAdmin, isSuperAdmin, refreshProfile, signOut } = useAuth();
+  const reports = useReportCount();
   const { theme, setTheme } = useUI();
   const { submissions } = useSubmissions();
   const [confirmLogout, setConfirmLogout] = useState(false);
@@ -183,7 +186,9 @@ export function ProfilePage() {
         */}
         {isAdmin && (
           <button className="ts-account-link" onClick={() => navigate('/admin')}>
-            <span>Админ-панель</span>
+            <span>
+              Админ-панель <ReportBadge count={reports} />
+            </span>
             <span className="arrow">→</span>
           </button>
         )}

@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useEducationTracks } from '../hooks/useEducation';
+import { useReportCount } from '../hooks/useReportCount';
+import { ReportBadge } from './ReportBadge';
 import { NAV_CATS } from '../data/constants';
 import { carryCatalogSearch } from '../lib/catalogNav';
 
@@ -10,6 +12,7 @@ export function Sidebar() {
   const location = useLocation();
   const params = useParams();
   const { session, profile, isAdmin, isSuperAdmin } = useAuth();
+  const reports = useReportCount();
   const { tracks } = useEducationTracks();
 
   const path = location.pathname;
@@ -139,6 +142,7 @@ export function Sidebar() {
           <button className="ts-nav-item" onClick={() => navigate('/admin')}>
             {isAdminPage && <span className="ts-nav-dot" />}
             <span>Админ</span>
+            <ReportBadge count={reports} />
           </button>
         )}
         <button className="ts-nav-item" onClick={() => navigate('/publish')}>

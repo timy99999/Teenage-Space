@@ -66,10 +66,10 @@ async def create_plan(
         )
         await cur.execute("delete from bot_plans where chat_id = %s", (chat_id,))
         await cur.execute(
-            # Recommendations, habit and task reminders share this queue but belong to
+            # Recommendations, reports, habit and task reminders share this queue but belong to
             # the person, not the plan.
             "delete from bot_reminders where chat_id = %s and sent_at is null"
-            " and kind not in ('recommendation', 'habits', 'task', 'agenda')",
+            " and kind not in ('recommendation', 'habits', 'task', 'agenda', 'report')",
             (chat_id,),
         )
 

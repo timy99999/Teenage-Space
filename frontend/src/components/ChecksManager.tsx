@@ -7,6 +7,8 @@ import { CheckEventDialog } from './CheckEventDialog';
 import { ConfirmDialog } from './ConfirmDialog';
 import { EditEventModal } from './EditEventModal';
 import { EventCard } from './EventCard';
+import { ReportNotifySwitch } from './ReportNotifySwitch';
+import { reportsChanged } from '../hooks/useReportCount';
 import type { CheckedEvent, CheckKind, ChecksOverview, EventItem } from '../types';
 
 const noop = () => {};
@@ -60,7 +62,7 @@ function CheckBlock({ id, title, count, children }: { id: BlockId; title: string
 
 export function ChecksManager() {
   const { flash } = useUI();
-  const { hasPerm } = useAuth();
+  const { hasPerm, isSuperAdmin } = useAuth();
   const navigate = useNavigate();
   const canEdit = hasPerm('card_edit');
   const [data, setData] = useState<ChecksOverview | null>(null);
@@ -143,11 +145,21 @@ export function ChecksManager() {
                 <div className="ts-draft-note missing ts-check-link" key={r.id}>
                   <b>{new Date(r.createdAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}:</b>{' '}
                   <span className="ts-check-report">{r.message}</span>
+                  <div className="ts-check-author">
+                    От:{' '}
+                    {r.author && isSuperAdmin ? (
+                      <button type="button" onClick={() => navigate(`/users/${r.author!.id}`)}>
+                        {r.author.name}
+                      </button>
+                    ) : (
+                      r.author?.name ?? 'имя неизвестно'
+                    )}
+                  </div>
                   <div>
                     <button
                       type="button"
                       disabled={busy}
-                      onClick={() => run(() => api.del(`/admin/checks/reports/${r.id}`), 'Сообщение убрано')}
+                      onClick={() => run(() => api.del(`/admin/checks/reports/${r.id}`).then(reportsChanged), 'Сообщение убрано')}
                     >
                       Разобрано
                     </button>
@@ -224,7 +236,8 @@ export function ChecksManager() {
         «На проверку» в меню карточки.
       </div>
 
-      <CheckBlock id="reports" title="Сообщения пользователей" count={reported.length}>
+      <CheckBlock id="reports" title="Сообщения пользователей" count={reported.reduce((n, i) => n + i.reports.length, 0)}>
+        <ReportNotifySwitch />
         {reported.length ? (
           <div className="ts-card-grid ts-check-grid">{reported.map((i) => card(i, 'reports'))}</div>
         ) : (

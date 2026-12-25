@@ -96,6 +96,15 @@ export function agendaMessage(items: string[], overdue: number): PushPayload {
   };
 }
 
+/** For admins. Who wrote it is left to the page: the text shows on a locked screen. */
+export function reportMessage(title: string, message: string): PushPayload {
+  return {
+    title: 'Сообщение об ошибке',
+    body: `«${clip(title.trim(), 60)}»: ${clip(message, 120)}`,
+    url: '/admin?tab=checks'
+  };
+}
+
 export function submissionMessage(title: string, publishedEventId: string | null): PushPayload {
   return publishedEventId
     ? {

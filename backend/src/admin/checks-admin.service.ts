@@ -17,6 +17,14 @@ interface ReportRow {
   event_id: string;
   message: string;
   created_at: string;
+  user_id: string | null;
+}
+
+interface Reporter {
+  id: string;
+  name: string | null;
+  last_name: string | null;
+  username: string | null;
 }
 
 const byId = (a: string, b: string): [string, string] => (a < b ? [a, b] : [b, a]);
@@ -44,11 +52,14 @@ export class ChecksAdminService {
       db.from('events').select('*').eq('archived', false).order('created_at', { ascending: false }),
       db.from('event_checks').select('event_id, kinds, comment'),
       db.from('event_distinct_pairs').select('event_a, event_b'),
-      db.from('event_reports').select('id, event_id, message, created_at').order('created_at', { ascending: false }),
+      db.from('event_reports').select('id, event_id, message, created_at, user_id').order('created_at', { ascending: false }),
       this.links.broken()
     ]);
     const error = events.error ?? checks.error ?? distinct.error ?? reports.error;
     if (error) throw error;
+
+    const reportRows = reports.data as ReportRow[];
+    const authors = await this.reporters(reportRows);
 
     const published = (events.data as EventRow[]).map(mapEvent);
     const byEvent = new Map((checks.data as CheckRow[]).map((c) => [c.event_id, c]));
@@ -70,9 +81,9 @@ export class ChecksAdminService {
             }),
         kinds: byEvent.get(event.id)?.kinds ?? [],
         comment: byEvent.get(event.id)?.comment ?? '',
-        reports: (reports.data as ReportRow[])
+        reports: reportRows
           .filter((r) => r.event_id === event.id)
-          .map((r) => ({ id: r.id, message: r.message, createdAt: r.created_at }))
+          .map((r) => ({ id: r.id, message: r.message, createdAt: r.created_at, author: authors.get(r.user_id ?? '') ?? null }))
       })),
       pairs: findSimilarPairs(upcoming).filter(([a, b]) => !different.has(byId(a, b).join(' ')))
     };
@@ -101,6 +112,50 @@ export class ChecksAdminService {
       : await table.delete().eq('event_id', eventId);
     if (error?.code === '23503') throw new NotFoundException('Мероприятие не найдено');
     if (error) throw error;
+  }
+
+  private async reporters(rows: ReportRow[]) {
+    const ids = [...new Set(rows.flatMap((r) => r.user_id ?? []))];
+    if (!ids.length) return new Map<string, { id: string; name: string }>();
+    const { data, error } = await this.supabase.client
+      .from('profiles')
+      .select('id, name, last_name, username')
+      .in('id', ids);
+    if (error) throw error;
+    return new Map(
+      (data as Reporter[]).map((p) => {
+        const full = [p.name, p.last_name].filter(Boolean).join(' ');
+        const name = full && p.username ? `${full} (${p.username})` : full || p.username || 'Без имени';
+        return [p.id, { id: p.id, name }];
+      })
+    );
+  }
+
+  /** Only of events still on the site: the page shows no others. */
+  async countReports() {
+    const { count, error } = await this.supabase.client
+      .from('event_reports')
+      .select('id, events!inner(archived)', { count: 'exact', head: true })
+      .eq('events.archived', false);
+    if (error) throw error;
+    return { count: count ?? 0 };
+  }
+
+  /** This admin's switch, and where a notification can reach them. */
+  async notifyStatus(userId: string) {
+    const db = this.supabase.client;
+    const [settings, devices, telegram] = await Promise.all([
+      db.from('push_settings').select('reports').eq('user_id', userId).maybeSingle(),
+      db.from('push_subscriptions').select('id').eq('user_id', userId).limit(1),
+      db.from('telegram_links').select('user_id').eq('user_id', userId).limit(1)
+    ]);
+    const error = settings.error ?? devices.error ?? telegram.error;
+    if (error) throw error;
+    return {
+      on: (settings.data?.reports as boolean | undefined) ?? true,
+      push: devices.data!.length > 0,
+      telegram: telegram.data!.length > 0
+    };
   }
 
   async closeReport(id: string) {

@@ -5,8 +5,9 @@ import { PermissionGuard } from '../auth/permission.guard';
 import { RequirePerm } from '../auth/require-perm.decorator';
 import { SupabaseAuthGuard } from '../auth/supabase-auth.guard';
 import { CurrentUser } from '../auth/supabase-user.decorator';
+import { PushService } from '../push/push.service';
 import { ChecksAdminService } from './checks-admin.service';
-import { DistinctPairDto, IgnoreLinkDto, SaveCheckDto } from './dto/check.dto';
+import { DistinctPairDto, IgnoreLinkDto, ReportNotifyDto, SaveCheckDto } from './dto/check.dto';
 import { LinkCheckerService } from './link-checker.service';
 
 @Controller('admin/checks')
@@ -15,7 +16,8 @@ import { LinkCheckerService } from './link-checker.service';
 export class ChecksAdminController {
   constructor(
     private readonly checks: ChecksAdminService,
-    private readonly links: LinkCheckerService
+    private readonly links: LinkCheckerService,
+    private readonly push: PushService
   ) {}
 
   @Get()
@@ -39,6 +41,22 @@ export class ChecksAdminController {
   @HttpCode(204)
   ignoreLink(@Body() { url }: IgnoreLinkDto) {
     return this.links.ignore(url);
+  }
+
+  @Get('reports/count')
+  countReports() {
+    return this.checks.countReports();
+  }
+
+  @Get('notify')
+  notifyStatus(@CurrentUser() user: User) {
+    return this.checks.notifyStatus(user.id);
+  }
+
+  @Put('notify')
+  @HttpCode(204)
+  setNotify(@Body() { on }: ReportNotifyDto, @CurrentUser() user: User) {
+    return this.push.updateSettings(user.id, { reports: on });
   }
 
   @Delete('reports/:id')

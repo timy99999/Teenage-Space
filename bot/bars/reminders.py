@@ -27,6 +27,7 @@ RECOMMENDATION = "recommendation"
 HABITS = "habits"
 TASK = "task"
 AGENDA = "agenda"
+REPORT = "report"
 PLAN_STEP = "plan_step"
 # event_keyboard gives each event a button row; past five the message is a wall.
 MAX_RECOMMENDED = 5
@@ -79,6 +80,15 @@ def _render(kind: str, payload: dict[str, Any]) -> str:
         lines.append(f'\n<a href="{html.escape(url)}">Открыть планировщик</a>')
         return "\n".join(lines)
 
+    if kind == REPORT:
+        # For admins: a visitor pressed «Сообщить об ошибке» on an event.
+        url = f"{get_settings().site_url.rstrip('/')}/admin?tab=checks"
+        return (
+            f"⚠️ Сообщение об ошибке: <b>{html.escape(title.strip())}</b>\n"
+            f"{html.escape(payload.get('message') or '')}\n\n"
+            f'<a href="{html.escape(url)}">Открыть проверку</a>'
+        )
+
     return f"Напоминание: {title}"
 
 
@@ -87,7 +97,7 @@ def _is_stale(kind: str, payload: dict[str, Any]) -> bool:
     if kind == HABITS:
         # Overnight, "today" comes to mean another day.
         return payload.get("day") != bishkek_today().isoformat()
-    if kind in (TASK, AGENDA) and payload.get("until"):
+    if kind in (TASK, AGENDA, REPORT) and payload.get("until"):
         return datetime.fromisoformat(payload["until"]) < datetime.now(UTC)
     return False
 
