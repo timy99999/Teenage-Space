@@ -1472,6 +1472,28 @@ a.ts-draft-source {
   font-size: 24px;
   color: var(--ts-blue);
 }
+.ts-check-title button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 6px 0;
+  border: 0;
+  border-bottom: 1px solid var(--ts-line);
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ts-check-title svg {
+  flex: none;
+  transition: transform 0.15s;
+}
+.ts-check-title svg.open {
+  transform: rotate(180deg);
+}
 .ts-check-grid,
 .ts-check-pair .ts-card-grid {
   padding: 0;

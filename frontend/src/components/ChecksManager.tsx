@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useUI } from '../contexts/UIContext';
@@ -10,6 +10,50 @@ import { EventCard } from './EventCard';
 import type { CheckedEvent, CheckKind, ChecksOverview, EventItem } from '../types';
 
 const noop = () => {};
+
+const CLOSED_KEY = 'ts-checks-closed';
+
+function readClosed(): string[] {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(CLOSED_KEY) ?? '[]');
+    return Array.isArray(saved) ? saved : [];
+  } catch {
+    return [];
+  }
+}
+
+/** A block that folds by its heading; the choice is remembered in this browser. */
+function CheckBlock({ id, title, count, children }: { id: CheckKind; title: string; count: number; children: ReactNode }) {
+  const [open, setOpen] = useState(() => !readClosed().includes(id));
+
+  function toggle() {
+    const others = readClosed().filter((k) => k !== id);
+    try {
+      localStorage.setItem(CLOSED_KEY, JSON.stringify(open ? [...others, id] : others));
+    } catch {
+      // Storage is unavailable: the block still folds, just not remembered.
+    }
+    setOpen(!open);
+  }
+
+  return (
+    <div className="ts-check-block">
+      <h2 className="ts-check-title">
+        <button type="button" aria-expanded={open} aria-controls={`check-block-${id}`} onClick={toggle}>
+          <span>
+            {title} ({count})
+          </span>
+          <svg className={open ? 'open' : ''} viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+      </h2>
+      <div id={`check-block-${id}`} hidden={!open}>
+        {open && children}
+      </div>
+    </div>
+  );
+}
 
 export function ChecksManager() {
   const { flash } = useUI();
@@ -157,61 +201,65 @@ export function ChecksManager() {
         «На проверку» в меню карточки.
       </div>
 
-      <h2 className="ts-check-title">Совпадения ({pairs.length + sentDuplicates.length})</h2>
-      {pairs.map(([a, b]) => (
-        <div className="ts-check-pair" key={`${a.event.id} ${b.event.id}`}>
-          <div className="ts-check-pair-head">
-            <b>Похожие названия</b>
-            <button
-              className="ts-btn-outline small"
-              disabled={busy}
-              onClick={() =>
-                run(() => api.post('/admin/checks/distinct', { a: a.event.id, b: b.event.id }), 'Больше не покажем эту пару')
-              }
-            >
-              Это разные мероприятия
-            </button>
+      <CheckBlock id="duplicate" title="Совпадения" count={pairs.length + sentDuplicates.length}>
+        {pairs.map(([a, b]) => (
+          <div className="ts-check-pair" key={`${a.event.id} ${b.event.id}`}>
+            <div className="ts-check-pair-head">
+              <b>Похожие названия</b>
+              <button
+                className="ts-btn-outline small"
+                disabled={busy}
+                onClick={() =>
+                  run(() => api.post('/admin/checks/distinct', { a: a.event.id, b: b.event.id }), 'Больше не покажем эту пару')
+                }
+              >
+                Это разные мероприятия
+              </button>
+            </div>
+            <div className="ts-card-grid">{[a, b].map((i) => card(i, 'duplicate'))}</div>
           </div>
-          <div className="ts-card-grid">{[a, b].map((i) => card(i, 'duplicate'))}</div>
+        ))}
+        {sentDuplicates.length > 0 && <div className="ts-card-grid ts-check-grid">{sentDuplicates.map((i) => card(i, 'duplicate'))}</div>}
+        {!pairs.length && !sentDuplicates.length && <div className="desc">Совпадений нет</div>}
+      </CheckBlock>
+
+      <CheckBlock id="missing" title="Не хватает инфы" count={incomplete.length}>
+        {incomplete.length ? (
+          <div className="ts-card-grid ts-check-grid">{incomplete.map((i) => card(i, 'missing'))}</div>
+        ) : (
+          <div className="desc">Всё заполнено</div>
+        )}
+      </CheckBlock>
+
+      <CheckBlock id="misinfo" title="Дизинфа" count={misinfo.length}>
+        {misinfo.length ? (
+          <div className="ts-card-grid ts-check-grid">{misinfo.map((i) => card(i, 'misinfo'))}</div>
+        ) : (
+          <div className="desc">Сюда попадают карточки, которые отправил админ. Сейчас их нет</div>
+        )}
+      </CheckBlock>
+
+      <CheckBlock id="links" title="Нерабочие ссылки" count={badLinks.length}>
+        <div className="ts-check-pair-head">
+          <span className="desc">Ссылки проверяются каждую ночь. Telegram и Instagram так проверить нельзя.</span>
+          <button
+            className="ts-btn-outline small"
+            disabled={busy}
+            onClick={async () => {
+              setCheckingLinks(true);
+              await run(() => api.post('/admin/checks/links/run'), 'Ссылки проверены');
+              setCheckingLinks(false);
+            }}
+          >
+            {checkingLinks ? 'Проверяю, это займёт до минуты...' : 'Проверить сейчас'}
+          </button>
         </div>
-      ))}
-      {sentDuplicates.length > 0 && <div className="ts-card-grid ts-check-grid">{sentDuplicates.map((i) => card(i, 'duplicate'))}</div>}
-      {!pairs.length && !sentDuplicates.length && <div className="desc">Совпадений нет</div>}
-
-      <h2 className="ts-check-title">Не хватает инфы ({incomplete.length})</h2>
-      {incomplete.length ? (
-        <div className="ts-card-grid ts-check-grid">{incomplete.map((i) => card(i, 'missing'))}</div>
-      ) : (
-        <div className="desc">Всё заполнено</div>
-      )}
-
-      <h2 className="ts-check-title">Дизинфа ({misinfo.length})</h2>
-      {misinfo.length ? (
-        <div className="ts-card-grid ts-check-grid">{misinfo.map((i) => card(i, 'misinfo'))}</div>
-      ) : (
-        <div className="desc">Сюда попадают карточки, которые отправил админ. Сейчас их нет</div>
-      )}
-
-      <h2 className="ts-check-title">Нерабочие ссылки ({badLinks.length})</h2>
-      <div className="ts-check-pair-head">
-        <span className="desc">Ссылки проверяются каждую ночь. Telegram и Instagram так проверить нельзя.</span>
-        <button
-          className="ts-btn-outline small"
-          disabled={busy}
-          onClick={async () => {
-            setCheckingLinks(true);
-            await run(() => api.post('/admin/checks/links/run'), 'Ссылки проверены');
-            setCheckingLinks(false);
-          }}
-        >
-          {checkingLinks ? 'Проверяю, это займёт до минуты...' : 'Проверить сейчас'}
-        </button>
-      </div>
-      {badLinks.length ? (
-        <div className="ts-card-grid ts-check-grid">{badLinks.map((i) => card(i, 'links'))}</div>
-      ) : (
-        <div className="desc">Нерабочих ссылок нет</div>
-      )}
+        {badLinks.length ? (
+          <div className="ts-card-grid ts-check-grid">{badLinks.map((i) => card(i, 'links'))}</div>
+        ) : (
+          <div className="desc">Нерабочих ссылок нет</div>
+        )}
+      </CheckBlock>
 
       {editTarget && <EditEventModal event={editTarget} onClose={() => setEditTarget(null)} onSaved={reload} />}
       {checkTarget && <CheckEventDialog event={checkTarget} onClose={() => setCheckTarget(null)} onSaved={reload} />}

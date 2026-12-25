@@ -81,6 +81,7 @@ export function missingFields(p: Payload): string[] {
 /** Publishing works without these, but the card is less useful. */
 export function optionalFields(p: Payload): string[] {
   const empty: string[] = [];
+  if (p.ageUnknown) empty.push('возраст (сейчас «не указан»)');
   if (!p.eventDate && !p.deadlineDate) empty.push('дата или дедлайн');
   if (!p.address?.trim()) empty.push('место');
   if (!p.registrationUrl && !p.telegram && !p.instagram) empty.push('ссылка на регистрацию');
