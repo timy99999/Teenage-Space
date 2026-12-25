@@ -5,6 +5,7 @@ import { BottomNav } from './components/BottomNav';
 import { BannedGate } from './components/BannedGate';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { NetTroubleToast } from './components/NetTroubleToast';
+import { InstallStatusDialog } from './components/InstallApp';
 import { Loader } from './components/Loader';
 import { Toast } from './components/Toast';
 import { EventModal } from './components/EventModal';
@@ -56,6 +57,8 @@ const UsersPage = lazy(() => import('./pages/UsersPage').then((m) => ({ default:
 const UserAccountPage = lazy(() => import('./pages/UserAccountPage').then((m) => ({ default: m.UserAccountPage })));
 const PrivacyPage = lazy(() => import('./pages/PrivacyPage').then((m) => ({ default: m.PrivacyPage })));
 
+const AppPage = lazy(() => import('./pages/AppPage').then((m) => ({ default: m.AppPage })));
+
 function AppLayout() {
   const location = useLocation();
   const path = location.pathname;
@@ -94,6 +97,7 @@ function AppLayout() {
       <PolicyGate />
       <PolicyNotice />
       <UpdateNotice />
+      <InstallStatusDialog />
       <NetTroubleToast />
       <Toast />
       <BottomNav />
@@ -205,6 +209,7 @@ export default function App() {
           <Route path="users" element={<UsersPage />} />
           <Route path="users/:id" element={<UserAccountPage />} />
           <Route path="privacy" element={<PrivacyPage />} />
+          <Route path="app" element={<AppPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>

@@ -4,6 +4,7 @@
   ],
   "rewrites": [
     { "source": "/sitemap.xml", "destination": "https://backend-production-f9da.up.railway.app/api/sitemap.xml" },
+    { "source": "/app", "destination": "/app.html" },
     { "source": "/((?!assets/).*)", "destination": "/index.html" }
   ],
   "headers": [

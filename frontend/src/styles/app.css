@@ -3833,6 +3833,115 @@ img.ts-photo-main {
   margin-top: 8px;
 }
 
+.ts-install-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.ts-install-status {
+  align-items: center;
+  text-align: center;
+}
+.ts-install-status .ts-gate-text {
+  margin-top: 8px;
+}
+.ts-install-status .ts-gate-actions {
+  width: 100%;
+}
+.ts-install-icon {
+  position: relative;
+}
+.ts-install-icon img,
+.ts-app-icon,
+.ts-mobile-install img {
+  display: block;
+  border-radius: 22%;
+}
+.ts-install-icon span {
+  position: absolute;
+  right: -8px;
+  bottom: -8px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #16a34a;
+  color: #fff;
+  font-size: 17px;
+  line-height: 30px;
+}
+.ts-install-progress {
+  width: 180px;
+  height: 5px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--ts-line) 30%, var(--ts-violet) 50%, var(--ts-line) 70%) 0 0 / 300% 100%;
+  animation: tsInstallProgress 1.4s linear infinite;
+}
+@keyframes tsInstallProgress {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ts-install-progress {
+    animation: none;
+  }
+}
+.ts-app-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  max-width: 460px;
+  margin: 0 auto;
+  padding: 48px 20px 110px;
+  font-family: 'Open Sans', sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  text-align: center;
+}
+.ts-app-page p {
+  margin: 0;
+}
+.ts-app-page .lead {
+  font-size: 17px;
+}
+.ts-app-page ul {
+  margin: 8px 0;
+  padding-left: 20px;
+  text-align: left;
+}
+.ts-app-page li + li {
+  margin-top: 6px;
+}
+.ts-app-page a {
+  color: var(--ts-blue);
+}
+.ts-app-steps {
+  padding: 16px 18px;
+  border: 1px solid var(--ts-line);
+  border-radius: 16px;
+  text-align: left;
+}
+.ts-app-steps ol {
+  margin-top: 8px;
+}
+.ts-app-main {
+  width: 100%;
+  min-height: 52px;
+  border: none;
+  border-radius: 999px;
+  background: #7c3aed;
+  color: #fff;
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 /* ---- habit tracker ---- */
 .ts-habits {
   padding: 22px 34px 60px;

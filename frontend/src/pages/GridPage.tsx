@@ -13,6 +13,7 @@ import { CATEGORY_SEO, categoryJsonLd } from '../data/categorySeo';
 import { CATS, EVENT_MODES, INTERNSHIP_PAYS, INTERNSHIP_PLACES, NAV_CATS, THEME_FILTERS, TITLES, plural, themesForFilters } from '../data/constants';
 import { EventCalendar } from '../components/EventCalendar';
 import { EventCard } from '../components/EventCard';
+import { MobileInstall } from '../components/InstallApp';
 import { MobileSignup } from '../components/MobileSignup';
 import { NewsCard } from '../components/NewsCard';
 import { Chip } from '../components/Chip';
@@ -517,6 +518,7 @@ export function GridPage({ mode, seo }: { mode: GridMode; seo?: GridSeoOverride 
       </div>
 
       {isOpps && !authLoading && !session && <MobileSignup />}
+      {isOpps && !authLoading && <MobileInstall />}
 
       {isOpps && (
         <div className={`ts-catalog-toolbar${isInternships ? ' with-place' : ''}`}>
