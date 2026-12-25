@@ -15,6 +15,9 @@ export function HomePage() {
   const [, setParams] = useSearchParams();
   const { events } = useEvents({ scope: 'upcoming' });
 
+  // Internships live only under their own tab; the tile above still counts them.
+  const featured = events.filter((e) => !e.categories.includes('internship')).slice(0, 3);
+
   const openEvent = (id: string) => setParams({ event: id });
 
   const catsReveal = useReveal<HTMLElement>();
@@ -148,7 +151,7 @@ export function HomePage() {
           </button>
         </div>
         <div className="ts-home-grid">
-          {events.slice(0, 3).map((e) => (
+          {featured.map((e) => (
             <button key={e.id} className="ts-home-card" onClick={() => openEvent(e.id)}>
               <div className="ts-home-card-img">
                 <EventPhoto src={e.imageUrl} alt={e.title} />

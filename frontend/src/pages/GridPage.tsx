@@ -285,12 +285,12 @@ export function GridPage({ mode, seo }: { mode: GridMode; seo?: GridSeoOverride 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params, isOpps]);
 
-  // Стажировки видны под своей вкладкой (/opportunities/internship), но не должны
-  // попадать в общую сетку "Все" — заказчик хочет их отдельно от общего каталога.
+  // Стажировки живут только под своей вкладкой (/opportunities/internship): ни в «Все»
+  // (сетка, календарь, поиск), ни в других категориях, даже если отмечены и ими.
   const { events: fetchedEvents, loading: eventsLoading, error: loadError, retry: retryEvents } = useEvents({
     scope,
     category: isOpps ? category : undefined,
-    excludeCategory: isOpps && !category ? 'internship' : undefined,
+    excludeCategory: isOpps && !isInternships ? 'internship' : undefined,
     categories: isVote ? fCats : undefined,
     themes: themesForFilters(fThemes),
     modes: fModes,
@@ -305,7 +305,11 @@ export function GridPage({ mode, seo }: { mode: GridMode; seo?: GridSeoOverride 
   });
   // Until the profile is in, the hook is still holding the general catalogue — never
   // present that as a recommendation.
-  const events = (recommended && !recReady ? [] : fetchedEvents).filter((e) => !removedIds.has(e.id)).map((e) => editedEvents[e.id] ?? e);
+  // The hook also keeps the previous tab's list while the next one loads, hence the internship check here.
+  const events = (recommended && !recReady ? [] : fetchedEvents)
+    .filter((e) => !removedIds.has(e.id))
+    .map((e) => editedEvents[e.id] ?? e)
+    .filter((e) => !isOpps || isInternships || !e.categories.includes('internship'));
   const loading = recommended && !recReady ? !recBlocked : eventsLoading;
   const { news } = useNews();
   const { favorites, toggle } = useFavorites();
