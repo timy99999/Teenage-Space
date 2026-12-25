@@ -1,7 +1,9 @@
-import { Controller, Get, Header, Param, Query, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Get, Header, HttpCode, Param, Post, Query, UseInterceptors } from '@nestjs/common';
 import { CacheInterceptor, CacheTTL } from '@nestjs/cache-manager';
+import { Throttle } from '@nestjs/throttler';
 import { EventsService } from './events.service';
 import { QueryEventsDto } from './query-events.dto';
+import { ReportEventDto } from './report-event.dto';
 
 // s-maxage lets any shared cache / CDN in front of the API hold it too; the long
 // stale-while-revalidate means a client or proxy keeps serving the last good copy
@@ -24,5 +26,13 @@ export class EventsController {
   @Header('Cache-Control', CACHE_CONTROL)
   findOne(@Param('id') id: string) {
     return this.events.findOne(id);
+  }
+
+  /** «Сообщить об ошибке»: open to guests, and nothing about the sender is stored. */
+  @Post(':id/reports')
+  @HttpCode(204)
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  report(@Param('id') id: string, @Body() { message }: ReportEventDto) {
+    return this.events.report(id, message);
   }
 }

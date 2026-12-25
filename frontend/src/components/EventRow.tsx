@@ -4,6 +4,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { trackCardView } from '../lib/tracking';
 import { categoryColor } from '../data/constants';
 import { EventActions, EventFields, EventLinks, eventCategoryLabel } from './EventParts';
+import { ReportButton } from './ReportButton';
 
 interface EventRowProps {
   event: EventItem;
@@ -52,6 +53,7 @@ export function EventRow({ event, note, colorKey, fav, onToggleFav, children }: 
         <EventLinks event={event} loggedIn={loggedIn} />
         {children}
       </div>
+      <ReportButton event={event} />
     </article>
   );
 }

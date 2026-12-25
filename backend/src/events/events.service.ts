@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger, NotFoundException, OnModuleInit } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, Logger, NotFoundException, OnModuleInit } from '@nestjs/common';
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import type { Cache } from 'cache-manager';
 import { Cron } from '@nestjs/schedule';
@@ -6,6 +6,9 @@ import { SupabaseService } from '../supabase/supabase.service';
 import { EventRow, mapEvent } from '../common/mappers';
 import { BISHKEK_UTC_OFFSET_MS, todayInBishkek } from '../common/bishkek';
 import { QueryEventsDto } from './query-events.dto';
+
+/** Unanswered reports one event can have, so that nobody floods the page for admins. */
+const MAX_OPEN_REPORTS = 50;
 
 /** Bishkek calendar date one month back — the cutoff for archiving date-less events. */
 function oneMonthAgoInBishkek(): string {
@@ -129,6 +132,19 @@ export class EventsService implements OnModuleInit {
     if (error) throw error;
     if (!data) throw new NotFoundException('Event not found');
     return mapEvent(data as EventRow);
+  }
+
+  async report(eventId: string, message: string) {
+    const db = this.supabase.client;
+    const [event, open] = await Promise.all([
+      db.from('events').select('id').eq('id', eventId).eq('archived', false).maybeSingle(),
+      db.from('event_reports').select('id', { count: 'exact', head: true }).eq('event_id', eventId)
+    ]);
+    if (event.error ?? open.error) throw event.error ?? open.error;
+    if (!event.data) throw new NotFoundException('Мероприятие не найдено');
+    if ((open.count ?? 0) >= MAX_OPEN_REPORTS) throw new BadRequestException('Об этой карточке уже много сообщений');
+    const { error } = await db.from('event_reports').insert({ event_id: eventId, message });
+    if (error) throw error;
   }
 
   /**

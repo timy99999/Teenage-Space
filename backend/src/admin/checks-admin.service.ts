@@ -12,6 +12,13 @@ interface CheckRow {
   comment: string;
 }
 
+interface ReportRow {
+  id: string;
+  event_id: string;
+  message: string;
+  created_at: string;
+}
+
 const byId = (a: string, b: string): [string, string] => (a < b ? [a, b] : [b, a]);
 
 /** The same rules as for drafts, except that an online event needs no place. */
@@ -33,13 +40,14 @@ export class ChecksAdminService {
 
   async overview() {
     const db = this.supabase.client;
-    const [events, checks, distinct, broken] = await Promise.all([
+    const [events, checks, distinct, reports, broken] = await Promise.all([
       db.from('events').select('*').eq('archived', false).order('created_at', { ascending: false }),
       db.from('event_checks').select('event_id, kinds, comment'),
       db.from('event_distinct_pairs').select('event_a, event_b'),
+      db.from('event_reports').select('id, event_id, message, created_at').order('created_at', { ascending: false }),
       this.links.broken()
     ]);
-    const error = events.error ?? checks.error ?? distinct.error;
+    const error = events.error ?? checks.error ?? distinct.error ?? reports.error;
     if (error) throw error;
 
     const published = (events.data as EventRow[]).map(mapEvent);
@@ -61,7 +69,10 @@ export class ChecksAdminService {
               return problem ? [{ ...l, problem }] : [];
             }),
         kinds: byEvent.get(event.id)?.kinds ?? [],
-        comment: byEvent.get(event.id)?.comment ?? ''
+        comment: byEvent.get(event.id)?.comment ?? '',
+        reports: (reports.data as ReportRow[])
+          .filter((r) => r.event_id === event.id)
+          .map((r) => ({ id: r.id, message: r.message, createdAt: r.created_at }))
       })),
       pairs: findSimilarPairs(upcoming).filter(([a, b]) => !different.has(byId(a, b).join(' ')))
     };
@@ -89,6 +100,11 @@ export class ChecksAdminService {
         })
       : await table.delete().eq('event_id', eventId);
     if (error?.code === '23503') throw new NotFoundException('Мероприятие не найдено');
+    if (error) throw error;
+  }
+
+  async closeReport(id: string) {
+    const { error } = await this.supabase.client.from('event_reports').delete().eq('id', id);
     if (error) throw error;
   }
 

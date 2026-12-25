@@ -1551,6 +1551,10 @@ a.ts-draft-source {
   text-decoration: underline;
   cursor: pointer;
 }
+.ts-check-report {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
 .ts-check-actions {
   display: flex;
   flex-wrap: wrap;
@@ -2794,6 +2798,24 @@ a.ts-draft-source {
   flex-wrap: wrap;
   gap: 10px;
   align-items: center;
+}
+.ts-report-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ts-muted);
+  font-family: 'Open Sans', sans-serif;
+  font-size: 13px;
+  cursor: pointer;
+}
+.ts-report-btn:hover {
+  color: var(--ts-fg);
+  text-decoration: underline;
 }
 .ts-publish-info {
   margin-top: 20px;

@@ -151,6 +151,8 @@ export interface CheckedEvent {
   /** Blocks an admin sent it to, with their comment. */
   kinds: CheckKind[];
   comment: string;
+  /** What visitors wrote with «Сообщить об ошибке», newest first. */
+  reports: { id: string; message: string; createdAt: string }[];
 }
 
 export interface ChecksOverview {

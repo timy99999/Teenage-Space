@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Put, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, UseGuards } from '@nestjs/common';
 import type { User } from '@supabase/supabase-js';
 import { AdminGuard } from '../auth/admin.guard';
 import { PermissionGuard } from '../auth/permission.guard';
@@ -39,6 +39,12 @@ export class ChecksAdminController {
   @HttpCode(204)
   ignoreLink(@Body() { url }: IgnoreLinkDto) {
     return this.links.ignore(url);
+  }
+
+  @Delete('reports/:id')
+  @HttpCode(204)
+  closeReport(@Param('id', ParseUUIDPipe) id: string) {
+    return this.checks.closeReport(id);
   }
 
   @Get(':eventId')

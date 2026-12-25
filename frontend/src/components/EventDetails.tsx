@@ -2,6 +2,7 @@ import type { EventItem } from '../types';
 import { EventPhoto } from './EventPhoto';
 import { EventActions, EventFields, EventLinks, eventCategoryLabel, hasEventLinks } from './EventParts';
 import { PublishInfo } from './PublishInfo';
+import { ReportButton } from './ReportButton';
 
 interface EventDetailsProps {
   event: EventItem;
@@ -56,6 +57,7 @@ export function EventDetails({ event, fav, onToggleFav, loggedIn }: EventDetails
         <div className="ts-modal-actions">
           <EventActions event={event} fav={fav} onToggleFav={onToggleFav} loggedIn={loggedIn} />
         </div>
+        <ReportButton event={event} />
         <PublishInfo kind="event" id={event.id} />
       </div>
     </div>

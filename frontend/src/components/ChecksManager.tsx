@@ -11,6 +11,9 @@ import type { CheckedEvent, CheckKind, ChecksOverview, EventItem } from '../type
 
 const noop = () => {};
 
+/** A block of the page: what admins send cards to, plus the reports from visitors. */
+type BlockId = CheckKind | 'reports';
+
 const CLOSED_KEY = 'ts-checks-closed';
 
 function readClosed(): string[] {
@@ -23,7 +26,7 @@ function readClosed(): string[] {
 }
 
 /** A block that folds by its heading; the choice is remembered in this browser. */
-function CheckBlock({ id, title, count, children }: { id: CheckKind; title: string; count: number; children: ReactNode }) {
+function CheckBlock({ id, title, count, children }: { id: BlockId; title: string; count: number; children: ReactNode }) {
   const [open, setOpen] = useState(() => !readClosed().includes(id));
 
   function toggle() {
@@ -111,9 +114,13 @@ export function ChecksManager() {
   const misinfo = sentTo('misinfo');
   const badLinks = data.items.filter((i) => i.brokenLinks.length || i.kinds.includes('links'));
 
-  const card = (item: CheckedEvent, kind: CheckKind) => {
-    const { event, kinds, comment, missing, optional, brokenLinks } = item;
-    const sent = kinds.includes(kind);
+  const reported = data.items
+    .filter((i) => i.reports.length)
+    .sort((a, b) => b.reports[0].createdAt.localeCompare(a.reports[0].createdAt));
+
+  const card = (item: CheckedEvent, kind: BlockId) => {
+    const { event, kinds, comment, missing, optional, brokenLinks, reports } = item;
+    const sent = kind !== 'reports' && kinds.includes(kind);
     return (
       <EventCard
         key={event.id}
@@ -131,6 +138,22 @@ export function ChecksManager() {
                 <b>Отправил админ{comment ? ':' : ''}</b> {comment}
               </div>
             )}
+            {kind === 'reports' &&
+              reports.map((r) => (
+                <div className="ts-draft-note missing ts-check-link" key={r.id}>
+                  <b>{new Date(r.createdAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}:</b>{' '}
+                  <span className="ts-check-report">{r.message}</span>
+                  <div>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => run(() => api.del(`/admin/checks/reports/${r.id}`), 'Сообщение убрано')}
+                    >
+                      Разобрано
+                    </button>
+                  </div>
+                </div>
+              ))}
             {kind === 'missing' && missing.length > 0 && (
               <div className="ts-draft-note missing">
                 <b>Не хватает:</b> {missing.join(', ')}
@@ -200,6 +223,14 @@ export function ChecksManager() {
         Опубликованные мероприятия. Похожие названия, пустые поля и нерабочие ссылки находятся сами, остальное админы отправляют кнопкой
         «На проверку» в меню карточки.
       </div>
+
+      <CheckBlock id="reports" title="Сообщения пользователей" count={reported.length}>
+        {reported.length ? (
+          <div className="ts-card-grid ts-check-grid">{reported.map((i) => card(i, 'reports'))}</div>
+        ) : (
+          <div className="desc">Сюда попадает то, что пишут по кнопке «Сообщить об ошибке» в карточке. Сейчас сообщений нет</div>
+        )}
+      </CheckBlock>
 
       <CheckBlock id="duplicate" title="Совпадения" count={pairs.length + sentDuplicates.length}>
         {pairs.map(([a, b]) => (
