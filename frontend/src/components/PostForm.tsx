@@ -2,7 +2,7 @@ import { useState, type Dispatch, type SetStateAction } from 'react';
 import { Chip } from './Chip';
 import { ImageUploadField } from './ImageUploadField';
 import { useAuth } from '../contexts/AuthContext';
-import { CATS, EVENT_MODES, INTERESTS, INTERNSHIP_PAYS, INTERNSHIP_PLACES } from '../data/constants';
+import { CATS, EVENT_MODES, INTERESTS, INTERNSHIP_PAYS, INTERNSHIP_PLACES, VOLUNTEER_KINDS } from '../data/constants';
 import type { EventItem, PostFormValue } from '../types';
 
 const FORMATS = ['Личное', 'Командное'];
@@ -121,6 +121,21 @@ export function PostSiteInfo({ value: form, onChange: setForm, admin = false }: 
             />
           ))}
         </div>
+        {form.categories.includes('volunteering') && (
+          <div style={{ marginTop: 14 }}>
+            <div className="ts-field-label">Какое волонтёрство</div>
+            <div className="ts-filter-chips">
+              {VOLUNTEER_KINDS.map((k) => (
+                <Chip
+                  key={k.key}
+                  label={k.label}
+                  active={form.volunteerKind === k.key}
+                  onClick={() => setForm((v) => ({ ...v, volunteerKind: k.key }))}
+                />
+              ))}
+            </div>
+          </div>
+        )}
         {form.categories.includes('internship') && (
           <div style={{ marginTop: 14 }}>
             <div className="ts-field-label">Где стажировка</div>
@@ -455,6 +470,7 @@ export function emptyPostForm(): PostFormValue {
     level: null,
     internshipPlace: null,
     internshipPay: null,
+    volunteerKind: null,
     eventDate: '',
     eventDateEnd: '',
     eventTime: '',
@@ -481,6 +497,7 @@ export function postFormPayload(form: PostFormValue) {
     categories: form.categories,
     internshipPlace: form.categories.includes('internship') ? form.internshipPlace : null,
     internshipPay: form.categories.includes('internship') ? form.internshipPay : null,
+    volunteerKind: form.categories.includes('volunteering') ? form.volunteerKind : null,
     ageMin: form.ageMin === '' ? 0 : form.ageMin,
     ageMax: form.ageMax === '' ? 0 : form.ageMax,
     charity: form.price === 'paid' ? form.charity : false,
@@ -508,6 +525,7 @@ export function eventToPostForm(event: EventItem): PostFormValue {
     level: event.level,
     internshipPlace: event.internshipPlace ?? null,
     internshipPay: event.internshipPay ?? null,
+    volunteerKind: event.volunteerKind ?? null,
     eventDate: event.eventDate ?? '',
     eventDateEnd: event.eventDateEnd ?? '',
     eventTime: event.eventTime ?? '',

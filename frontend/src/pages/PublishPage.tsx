@@ -56,6 +56,7 @@ export function PublishPage() {
         level: form.level,
         internshipPlace: form.categories.includes('internship') ? form.internshipPlace : null,
         internshipPay: form.categories.includes('internship') ? form.internshipPay : null,
+        volunteerKind: form.categories.includes('volunteering') ? form.volunteerKind : null,
         eventDate: form.eventDate || null,
         eventDateEnd: form.eventDateEnd || null,
         eventTime: form.eventTime || null,

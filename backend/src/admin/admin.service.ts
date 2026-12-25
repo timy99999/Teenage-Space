@@ -151,6 +151,7 @@ export class AdminService {
     if (dto.level !== undefined) patch.level = dto.level;
     if (dto.internshipPlace !== undefined) patch.internship_place = dto.internshipPlace;
     if (dto.internshipPay !== undefined) patch.internship_pay = dto.internshipPay;
+    if (dto.volunteerKind !== undefined) patch.volunteer_kind = dto.volunteerKind;
     if (dto.eventDate !== undefined) patch.event_date = dto.eventDate;
     if (dto.eventDateEnd !== undefined) patch.event_date_end = dto.eventDateEnd;
     if (dto.eventTime !== undefined) patch.event_time = dto.eventTime;
@@ -219,6 +220,7 @@ export class AdminService {
         level: dto.level,
         internship_place: dto.internshipPlace ?? null,
         internship_pay: dto.internshipPay ?? null,
+        volunteer_kind: dto.volunteerKind ?? null,
         format: dto.format,
         event_date: dto.eventDate || null,
         event_date_end: dto.eventDateEnd || null,
@@ -267,6 +269,7 @@ export class AdminService {
     if (dto.level !== undefined) patch.level = dto.level;
     if (dto.internshipPlace !== undefined) patch.internship_place = dto.internshipPlace;
     if (dto.internshipPay !== undefined) patch.internship_pay = dto.internshipPay;
+    if (dto.volunteerKind !== undefined) patch.volunteer_kind = dto.volunteerKind;
     if (dto.eventDate !== undefined) patch.event_date = dto.eventDate || null;
     if (dto.eventDateEnd !== undefined) patch.event_date_end = dto.eventDateEnd || null;
     if (dto.eventTime !== undefined) patch.event_time = dto.eventTime || null;

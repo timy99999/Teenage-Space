@@ -43,6 +43,7 @@ function mapDraft({ id, payload: p, source_url }: DraftRow) {
       level: p.level ?? null,
       internshipPlace: p.internshipPlace ?? null,
       internshipPay: p.internshipPay ?? null,
+      volunteerKind: p.volunteerKind ?? null,
       format: p.format ?? '',
       eventDate: p.eventDate || null,
       eventDateEnd: p.eventDateEnd || null,
@@ -86,6 +87,7 @@ export function optionalFields(p: Payload): string[] {
   if (p.ageUnknown) empty.push('возраст (сейчас «не указан»)');
   if (p.categories?.includes('internship') && !p.internshipPlace) empty.push('где стажировка: в Бишкеке или за границей');
   if (p.categories?.includes('internship') && !p.internshipPay) empty.push('оплачивается ли стажировка');
+  if (p.categories?.includes('volunteering') && !p.volunteerKind) empty.push('волонтёрство: набор в команду или на один ивент');
   if (!p.eventDate && !p.deadlineDate) empty.push('дата или дедлайн');
   if (!p.address?.trim()) empty.push('место');
   if (!p.registrationUrl && !p.telegram && !p.instagram) empty.push('ссылка на регистрацию');

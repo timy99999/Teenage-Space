@@ -15,6 +15,10 @@ export type InternshipPlace = (typeof INTERNSHIP_PLACES)[number];
 export const INTERNSHIP_PAYS = ['paid', 'unpaid'] as const;
 export type InternshipPay = (typeof INTERNSHIP_PAYS)[number];
 
+/** Volunteering only: joining a team for long, or helping at one event. */
+export const VOLUNTEER_KINDS = ['team', 'event'] as const;
+export type VolunteerKind = (typeof VOLUNTEER_KINDS)[number];
+
 export interface EventRow {
   id: string;
   title: string;
@@ -31,6 +35,7 @@ export interface EventRow {
   level: 'local' | 'intl';
   internship_place?: InternshipPlace | null;
   internship_pay?: InternshipPay | null;
+  volunteer_kind?: VolunteerKind | null;
   format: string;
   event_date: string | null;
   event_date_end: string | null;
@@ -76,6 +81,7 @@ export function mapEvent(row: EventRow) {
     level: row.level,
     internshipPlace: row.internship_place ?? null,
     internshipPay: row.internship_pay ?? null,
+    volunteerKind: row.volunteer_kind ?? null,
     format: row.format,
     eventDate: row.event_date,
     eventDateEnd: row.event_date_end,
@@ -253,6 +259,7 @@ export interface SubmissionAdminRow extends SubmissionRow {
   level: 'local' | 'intl' | null;
   internship_place?: InternshipPlace | null;
   internship_pay?: InternshipPay | null;
+  volunteer_kind?: VolunteerKind | null;
   event_date: string | null;
   event_date_end: string | null;
   event_time: string | null;
@@ -296,6 +303,7 @@ export function mapSubmissionAdmin(row: SubmissionAdminRow, submitter?: Submitte
     level: row.level,
     internshipPlace: row.internship_place ?? null,
     internshipPay: row.internship_pay ?? null,
+    volunteerKind: row.volunteer_kind ?? null,
     eventDate: row.event_date,
     eventDateEnd: row.event_date_end,
     eventTime: row.event_time,

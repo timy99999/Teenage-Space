@@ -1226,24 +1226,24 @@
   background: var(--ts-chip-active);
   color: var(--ts-chip-active-fg);
 }
-/* Internships: two more switches join the row, so the search gives up its width instead of
+/* Internships and volunteering: more switches join the row, so the search gives up its width instead of
    pushing the row onto a second line. "Сбросить всё" keeps its place while there is nothing
    to reset: otherwise the switch would slide away from the cursor on the first click. */
 .ts-reset-all.idle {
   display: none;
 }
 @media (min-width: 681px) {
-  .ts-catalog-toolbar.with-place .ts-search {
+  .ts-catalog-toolbar.with-switches .ts-search {
     flex-basis: 100px;
   }
-  .ts-catalog-toolbar.with-place .ts-reset-all.idle {
+  .ts-catalog-toolbar.with-switches .ts-reset-all.idle {
     display: block;
     visibility: hidden;
   }
-  .ts-catalog-toolbar.with-place {
+  .ts-catalog-toolbar.with-switches {
     column-gap: 8px;
   }
-  .ts-catalog-toolbar.with-place button {
+  .ts-catalog-toolbar.with-switches button {
     padding-inline: 8px;
     font-size: 13px;
     white-space: nowrap;

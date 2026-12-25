@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import type { CategoryDef, EventMode, InternshipPay, InternshipPlace } from '../types';
+import type { CategoryDef, EventMode, InternshipPay, InternshipPlace, VolunteerKind } from '../types';
 
 export const CATS: CategoryDef[] = [
   { key: 'volunteering', label: 'Волонтёрство' },
@@ -81,6 +81,12 @@ export const INTERNSHIP_PLACES: { key: InternshipPlace; label: string }[] = [
 export const INTERNSHIP_PAYS: { key: InternshipPay; label: string }[] = [
   { key: 'paid', label: 'Оплачиваемые' },
   { key: 'unpaid', label: 'Неоплачиваемые' }
+];
+
+/** Volunteering only, in the same two places. `event` = a single event, not for long. */
+export const VOLUNTEER_KINDS: { key: VolunteerKind; label: string }[] = [
+  { key: 'team', label: 'Набор в команду' },
+  { key: 'event', label: 'На ивент' }
 ];
 
 /** Where an event takes place. Several at once = hybrid. */

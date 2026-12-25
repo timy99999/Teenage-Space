@@ -10,7 +10,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useUI } from '../contexts/UIContext';
 import { api } from '../lib/api';
 import { CATEGORY_SEO, categoryJsonLd } from '../data/categorySeo';
-import { CATS, EVENT_MODES, INTERNSHIP_PAYS, INTERNSHIP_PLACES, NAV_CATS, THEME_FILTERS, TITLES, plural, themesForFilters } from '../data/constants';
+import { CATS, EVENT_MODES, INTERNSHIP_PAYS, INTERNSHIP_PLACES, NAV_CATS, THEME_FILTERS, TITLES, VOLUNTEER_KINDS, plural, themesForFilters } from '../data/constants';
 import { EventCalendar } from '../components/EventCalendar';
 import { EventCard } from '../components/EventCard';
 import { MobileInstall } from '../components/InstallApp';
@@ -62,7 +62,7 @@ const THEME_KEYS = THEME_FILTERS.map((t) => t.key);
 const MODE_KEYS: string[] = EVENT_MODES.map((m) => m.key);
 const CAT_KEYS = NAV_CATS.map((c) => c.key);
 // Filter params that live in the URL (and, for the catalog, in localStorage).
-const URL_FILTER_KEYS = ['themes', 'cats', 'modes', 'price', 'level', 'age', 'q', 'sort', 'rec', 'place', 'pay'] as const;
+const URL_FILTER_KEYS = ['themes', 'cats', 'modes', 'price', 'level', 'age', 'q', 'sort', 'rec', 'place', 'pay', 'kind'] as const;
 // Subset persisted to localStorage — search text and sort are intentionally NOT
 // remembered across fresh visits, only the actual filters.
 const REMEMBERED_KEYS = ['themes', 'cats', 'modes', 'price', 'level', 'age'] as const;
@@ -76,6 +76,29 @@ export interface GridSeoOverride {
   /** Канонический путь — без него на "/" уехал бы canonical на /opportunities. */
   path?: string;
   jsonLd?: object | object[];
+}
+
+/** Two choices next to «Рекомендованные»; pressing the chosen one again clears it. */
+function SwitchFilter<K extends string>({ label, options, value, onChange }: {
+  label: string;
+  options: { key: K; label: string }[];
+  value: K | null;
+  onChange: (value: K | null) => void;
+}) {
+  return (
+    <div className="ts-sort-seg" role="group" aria-label={label}>
+      {options.map((o) => (
+        <button
+          key={o.key}
+          className={`ts-sort-seg-btn${value === o.key ? ' active' : ''}`}
+          aria-pressed={value === o.key}
+          onClick={() => onChange(value === o.key ? null : o.key)}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
 }
 
 export function GridPage({ mode, seo }: { mode: GridMode; seo?: GridSeoOverride }) {
@@ -112,10 +135,12 @@ export function GridPage({ mode, seo }: { mode: GridMode; seo?: GridSeoOverride 
   const fPrice: 'free' | 'paid' | null = priceParam === 'free' || priceParam === 'paid' ? priceParam : null;
   const levelParam = params.get('level');
   const fLevel: 'local' | 'intl' | null = levelParam === 'local' || levelParam === 'intl' ? levelParam : null;
-  // Only the internships category has these two filters.
+  // Filters that exist in one category only.
   const isInternships = isOpps && category === 'internship';
   const fPlace = isInternships ? INTERNSHIP_PLACES.find((p) => p.key === params.get('place'))?.key ?? null : null;
   const fPay = isInternships ? INTERNSHIP_PAYS.find((p) => p.key === params.get('pay'))?.key ?? null : null;
+  const isVolunteering = isOpps && category === 'volunteering';
+  const fKind = isVolunteering ? VOLUNTEER_KINDS.find((k) => k.key === params.get('kind'))?.key ?? null : null;
   const ageRaw = (params.get('age') ?? '').trim();
   // Validate like the other filters — a stale link with ?age=<junk> should be
   // ignored silently, not shown as an active-but-ineffective filter.
@@ -194,6 +219,10 @@ export function GridPage({ mode, seo }: { mode: GridMode; seo?: GridSeoOverride 
     trackFeature('filter_apply', 'price');
     setSingle('price', fPrice === k ? null : k);
   };
+  const setCategoryFilter = (key: 'place' | 'pay' | 'kind', detail: string, value: string | null) => {
+    trackFeature('filter_apply', detail);
+    setSingle(key, value);
+  };
   const toggleLevel = (k: 'local' | 'intl') => {
     trackFeature('filter_apply', 'level');
     setSingle('level', fLevel === k ? null : k);
@@ -249,7 +278,8 @@ export function GridPage({ mode, seo }: { mode: GridMode; seo?: GridSeoOverride 
     age: ageApplied || null,
     sort: sort === 'deadline' ? 'deadline' : null,
     place: fPlace,
-    pay: fPay
+    pay: fPay,
+    kind: fKind
   };
 
   // Rewrite the URL with validated values so junk from a stale link
@@ -299,6 +329,7 @@ export function GridPage({ mode, seo }: { mode: GridMode; seo?: GridSeoOverride 
     level: fLevel,
     internshipPlace: fPlace,
     internshipPay: fPay,
+    volunteerKind: fKind,
     age: ageApplied,
     q: isOpps ? qApplied : undefined,
     sort: isOpps ? sort : undefined,
@@ -375,7 +406,7 @@ export function GridPage({ mode, seo }: { mode: GridMode; seo?: GridSeoOverride 
   const catSeo = isOpps && category ? CATEGORY_SEO[category] : undefined;
 
   const activeFilterCount =
-    fThemes.length + fCats.length + fModes.length + (fPrice ? 1 : 0) + (fLevel ? 1 : 0) + (ageApplied ? 1 : 0) + (fPlace ? 1 : 0) + (fPay ? 1 : 0) + (qApplied ? 1 : 0);
+    fThemes.length + fCats.length + fModes.length + (fPrice ? 1 : 0) + (fLevel ? 1 : 0) + (ageApplied ? 1 : 0) + (fPlace ? 1 : 0) + (fPay ? 1 : 0) + (fKind ? 1 : 0) + (qApplied ? 1 : 0);
   const nonSearchFilterCount = activeFilterCount - (qApplied ? 1 : 0);
   const anyActive = activeFilterCount > 0 || sort !== 'new' || recommended;
 
@@ -393,7 +424,7 @@ export function GridPage({ mode, seo }: { mode: GridMode; seo?: GridSeoOverride 
   const resetFiltersKeepSearch = () => {
     trackFeature('filter_reset', 'filters');
     setAgeInput('');
-    patchParams((p) => [...REMEMBERED_KEYS, 'place', 'pay'].forEach((k) => p.delete(k)));
+    patchParams((p) => [...REMEMBERED_KEYS, 'place', 'pay', 'kind'].forEach((k) => p.delete(k)));
   };
 
   const gridPath = isOpps ? (category ? `/opportunities/${category}` : '/opportunities') : isFav ? '/favorites' : isVote ? '/vote' : '/news';
@@ -521,7 +552,7 @@ export function GridPage({ mode, seo }: { mode: GridMode; seo?: GridSeoOverride 
       {isOpps && !authLoading && <MobileInstall />}
 
       {isOpps && (
-        <div className={`ts-catalog-toolbar${isInternships ? ' with-place' : ''}`}>
+        <div className={`ts-catalog-toolbar${isInternships || isVolunteering ? ' with-switches' : ''}`}>
           <div className="ts-search">
             <svg className="ts-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
               <circle cx="11" cy="11" r="7" />
@@ -566,39 +597,29 @@ export function GridPage({ mode, seo }: { mode: GridMode; seo?: GridSeoOverride 
           </div>
           {isInternships && (
             <>
-              <div className="ts-sort-seg" role="group" aria-label="Где стажировка">
-                {INTERNSHIP_PLACES.map((p) => (
-                  <button
-                    key={p.key}
-                    className={`ts-sort-seg-btn${fPlace === p.key ? ' active' : ''}`}
-                    aria-pressed={fPlace === p.key}
-                    onClick={() => {
-                      trackFeature('filter_apply', 'internship_place');
-                      setSingle('place', fPlace === p.key ? null : p.key);
-                    }}
-                  >
-                    {p.label}
-                  </button>
-                ))}
-              </div>
-              <div className="ts-sort-seg" role="group" aria-label="Оплата стажировки">
-                {INTERNSHIP_PAYS.map((p) => (
-                  <button
-                    key={p.key}
-                    className={`ts-sort-seg-btn${fPay === p.key ? ' active' : ''}`}
-                    aria-pressed={fPay === p.key}
-                    onClick={() => {
-                      trackFeature('filter_apply', 'internship_pay');
-                      setSingle('pay', fPay === p.key ? null : p.key);
-                    }}
-                  >
-                    {p.label}
-                  </button>
-                ))}
-              </div>
+              <SwitchFilter
+                label="Где стажировка"
+                options={INTERNSHIP_PLACES}
+                value={fPlace}
+                onChange={(v) => setCategoryFilter('place', 'internship_place', v)}
+              />
+              <SwitchFilter
+                label="Оплата стажировки"
+                options={INTERNSHIP_PAYS}
+                value={fPay}
+                onChange={(v) => setCategoryFilter('pay', 'internship_pay', v)}
+              />
             </>
           )}
-          {(anyActive || isInternships) && (
+          {isVolunteering && (
+            <SwitchFilter
+              label="Какое волонтёрство"
+              options={VOLUNTEER_KINDS}
+              value={fKind}
+              onChange={(v) => setCategoryFilter('kind', 'volunteer_kind', v)}
+            />
+          )}
+          {(anyActive || isInternships || isVolunteering) && (
             <button className={`ts-reset-all${anyActive ? '' : ' idle'}`} onClick={resetAll}>
               Сбросить всё
             </button>

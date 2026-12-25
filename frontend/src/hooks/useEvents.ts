@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import { getCached, getOrFetch } from '../lib/dataCache';
-import type { EventItem, InternshipPay, InternshipPlace } from '../types';
+import type { EventItem, InternshipPay, InternshipPlace, VolunteerKind } from '../types';
 
 const TTL_MS = 60000;
 
@@ -16,6 +16,7 @@ export interface EventFilters {
   level?: 'local' | 'intl' | null;
   internshipPlace?: InternshipPlace | null;
   internshipPay?: InternshipPay | null;
+  volunteerKind?: VolunteerKind | null;
   age?: string;
   /** Free-text search — catalog only. */
   q?: string;
@@ -37,6 +38,7 @@ function buildQuery(filters: EventFilters): string {
   if (filters.level) params.set('level', filters.level);
   if (filters.internshipPlace) params.set('internshipPlace', filters.internshipPlace);
   if (filters.internshipPay) params.set('internshipPay', filters.internshipPay);
+  if (filters.volunteerKind) params.set('volunteerKind', filters.volunteerKind);
   if (filters.age) params.set('age', filters.age);
   // Mirror the backend's @MaxLength(100) so an over-long term can't 400 the request.
   const q = filters.q?.trim().slice(0, 100);

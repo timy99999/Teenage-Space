@@ -13,6 +13,8 @@ export interface ExtraLink {
 export type InternshipPlace = 'bishkek' | 'abroad';
 /** Internships only. A stipend counts as paid. */
 export type InternshipPay = 'paid' | 'unpaid';
+/** Volunteering only: joining a team for long, or helping at one event. */
+export type VolunteerKind = 'team' | 'event';
 
 export interface EventItem {
   id: string;
@@ -33,6 +35,7 @@ export interface EventItem {
   level: Level;
   internshipPlace: InternshipPlace | null;
   internshipPay: InternshipPay | null;
+  volunteerKind: VolunteerKind | null;
   format: Format;
   eventDate: string | null;
   eventDateEnd: string | null;
@@ -227,6 +230,7 @@ export interface AdminSubmission {
   level: Level | null;
   internshipPlace: InternshipPlace | null;
   internshipPay: InternshipPay | null;
+  volunteerKind: VolunteerKind | null;
   eventDate: string | null;
   eventDateEnd: string | null;
   eventTime: string | null;
@@ -497,6 +501,7 @@ export interface PostFormValue {
   level: Level | null;
   internshipPlace: InternshipPlace | null;
   internshipPay: InternshipPay | null;
+  volunteerKind: VolunteerKind | null;
   eventDate: string;
   eventDateEnd: string;
   eventTime: string;

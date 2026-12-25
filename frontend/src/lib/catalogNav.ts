@@ -7,13 +7,14 @@
  *
  * Everything is carried except `event` — that's the open-card modal param, and
  * re-applying it on a different category would pop the modal back open — and
- * `place` and `pay`, which only exist for internships.
+ * `place`, `pay` (internships) and `kind` (volunteering), which exist in one category only.
  */
 export function carryCatalogSearch(search: string): string {
   const params = new URLSearchParams(search);
   params.delete('event');
   params.delete('place');
   params.delete('pay');
+  params.delete('kind');
   const s = params.toString();
   return s ? `?${s}` : '';
 }

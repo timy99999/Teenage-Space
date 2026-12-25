@@ -4,7 +4,14 @@ import { IsLooseUrl } from '../common/url';
 import { ExtraLinkDto } from '../common/extra-link.dto';
 import { IsEventModes, type EventMode } from '../common/event-modes';
 import { KnownThemes } from '../common/interests';
-import { INTERNSHIP_PAYS, INTERNSHIP_PLACES, type InternshipPay, type InternshipPlace } from '../common/mappers';
+import {
+  INTERNSHIP_PAYS,
+  INTERNSHIP_PLACES,
+  VOLUNTEER_KINDS,
+  type InternshipPay,
+  type InternshipPlace,
+  type VolunteerKind
+} from '../common/mappers';
 
 export class CreateSubmissionDto {
   @IsString()
@@ -64,6 +71,10 @@ export class CreateSubmissionDto {
   @IsOptional()
   @IsIn(INTERNSHIP_PAYS)
   internshipPay?: InternshipPay | null;
+
+  @IsOptional()
+  @IsIn(VOLUNTEER_KINDS)
+  volunteerKind?: VolunteerKind | null;
 
   @IsOptional()
   @IsString()
