@@ -125,12 +125,28 @@ export function DraftsManager() {
 
   const ready = drafts.filter(isReady);
   const skipped = drafts.length - ready.length;
+  const toCheck = drafts.filter((d) => d.check);
 
   return (
     <section style={{ marginTop: 20 }}>
       <div className="desc" style={{ marginBottom: 18 }}>
         Найденные мероприятия. На сайте их не видно, пока вы не нажмёте «Опубликовать».
       </div>
+      {toCheck.length > 0 && (
+        <div className="ts-draft-check">
+          <b>Проверьте перед публикацией ({toCheck.length})</b>
+          <ul>
+            {toCheck.map((d) => (
+              <li key={d.id}>
+                <button type="button" disabled={!!progress || !!busyId} onClick={() => setEditTarget(d)}>
+                  {d.event.title}
+                </button>
+                : {d.check}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {drafts.length > 0 && (
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, marginBottom: 18 }}>
           <button

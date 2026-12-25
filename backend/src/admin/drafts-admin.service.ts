@@ -6,7 +6,8 @@ import { AdminService, assertMayLeaveAgeUnknown, deriveAgeLabel, deriveShortDesc
 import { CreateEventDto } from './dto/create-event.dto';
 import { UpdateEventDto } from './dto/update-event.dto';
 
-type Payload = Partial<CreateEventDto>;
+/** `check` is a note for the admin about what to verify; it never reaches the published event. */
+type Payload = Partial<CreateEventDto> & { check?: string };
 
 interface DraftRow {
   id: string;
@@ -24,6 +25,7 @@ function mapDraft({ id, payload: p, source_url }: DraftRow) {
     sourceUrl: source_url,
     missing: missingFields(p),
     optional: optionalFields(p),
+    check: p.check ?? null,
     event: {
       id,
       title: p.title ?? '',
@@ -121,7 +123,7 @@ export class DraftsAdminService {
   }
 
   async publish(id: string, publishedBy: string) {
-    const { payload } = await this.getRow(id);
+    const { check: _check, ...payload } = (await this.getRow(id)).payload;
     const missing = missingFields(payload);
     if (missing.length) throw new BadRequestException(`Заполните перед публикацией: ${missing.join(', ')}`);
 

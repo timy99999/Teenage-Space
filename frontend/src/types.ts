@@ -122,6 +122,8 @@ export interface EventDraft {
   missing?: string[];
   /** Empty fields that do not block it. */
   optional?: string[];
+  /** What to verify before publishing, shown at the top of the page. */
+  check?: string | null;
   event: EventItem;
 }
 
