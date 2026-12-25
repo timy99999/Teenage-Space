@@ -3,6 +3,8 @@ import { AuthModule } from '../auth/auth.module';
 import { PushModule } from '../push/push.module';
 import { AdminController } from './admin.controller';
 import { AdminService } from './admin.service';
+import { ChecksAdminController } from './checks-admin.controller';
+import { ChecksAdminService } from './checks-admin.service';
 import { DraftsAdminController } from './drafts-admin.controller';
 import { DraftsAdminService } from './drafts-admin.service';
 import { SourcesAdminController } from './sources-admin.controller';
@@ -12,7 +14,7 @@ import { UsersAdminService } from './users-admin.service';
 
 @Module({
   imports: [AuthModule, PushModule],
-  controllers: [AdminController, UsersAdminController, SourcesAdminController, DraftsAdminController],
-  providers: [AdminService, UsersAdminService, SourcesAdminService, DraftsAdminService]
+  controllers: [AdminController, UsersAdminController, SourcesAdminController, DraftsAdminController, ChecksAdminController],
+  providers: [AdminService, UsersAdminService, SourcesAdminService, DraftsAdminService, ChecksAdminService]
 })
 export class AdminModule {}

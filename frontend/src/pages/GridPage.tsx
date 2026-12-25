@@ -18,6 +18,7 @@ import { NewsCard } from '../components/NewsCard';
 import { Chip } from '../components/Chip';
 import { CardSizeSlider } from '../components/CardSizeSlider';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { CheckEventDialog } from '../components/CheckEventDialog';
 import { EditEventModal } from '../components/EditEventModal';
 import { carryCatalogSearch } from '../lib/catalogNav';
 import { trackFeature } from '../lib/tracking';
@@ -86,6 +87,7 @@ export function GridPage({ mode, seo }: { mode: GridMode; seo?: GridSeoOverride 
   const [editedEvents, setEditedEvents] = useState<Record<string, EventItem>>({});
   const [confirmTarget, setConfirmTarget] = useState<{ event: EventItem; kind: ConfirmKind } | null>(null);
   const [editTarget, setEditTarget] = useState<EventItem | null>(null);
+  const [checkTarget, setCheckTarget] = useState<EventItem | null>(null);
   const { session, profile, loading: authLoading, isSuperAdmin, hasPerm } = useAuth();
   const canEditCards = hasPerm('card_edit');
   const { flash } = useUI();
@@ -771,6 +773,7 @@ export function GridPage({ mode, seo }: { mode: GridMode; seo?: GridSeoOverride 
                 canEditCards
                   ? {
                       onEdit: () => setEditTarget(e),
+                      onCheck: hasPerm('checks') ? () => setCheckTarget(e) : undefined,
                       onArchive: () => setConfirmTarget({ event: e, kind: 'archive' }),
                       onMoveToVoting: () => setConfirmTarget({ event: e, kind: 'voting' }),
                       onDelete: () => setConfirmTarget({ event: e, kind: 'delete' })
@@ -809,6 +812,8 @@ export function GridPage({ mode, seo }: { mode: GridMode; seo?: GridSeoOverride 
           onSaved={(updated) => setEditedEvents((prev) => ({ ...prev, [updated.id]: updated }))}
         />
       )}
+
+      {checkTarget && <CheckEventDialog event={checkTarget} onClose={() => setCheckTarget(null)} />}
 
       {!calendarView && <CardSizeSlider />}
     </div>

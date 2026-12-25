@@ -94,6 +94,7 @@ export type AdminPermKey =
   | 'publish_event'
   | 'publish_news'
   | 'drafts'
+  | 'checks'
   | 'archive'
   | 'education'
   | 'users'
@@ -106,6 +107,7 @@ export const ADMIN_PERMS: { key: AdminPermKey; label: string }[] = [
   { key: 'publish_event', label: 'Опубликовать возможность' },
   { key: 'publish_news', label: 'Опубликовать новость' },
   { key: 'drafts', label: 'Черновики (правка и публикация)' },
+  { key: 'checks', label: 'Проверка опубликованного' },
   { key: 'archive', label: 'Архив' },
   { key: 'education', label: 'Образование' },
   { key: 'users', label: 'Пользователи' },
@@ -125,6 +127,25 @@ export interface EventDraft {
   /** What to verify before publishing, shown at the top of the page. */
   check?: string | null;
   event: EventItem;
+}
+
+export type CheckKind = 'duplicate' | 'missing' | 'misinfo';
+
+/** A published event on the «Проверка» page. */
+export interface CheckedEvent {
+  event: EventItem;
+  /** Required and optional fields left empty. */
+  missing: string[];
+  optional: string[];
+  /** Blocks an admin sent it to, with their comment. */
+  kinds: CheckKind[];
+  comment: string;
+}
+
+export interface ChecksOverview {
+  items: CheckedEvent[];
+  /** Ids of events with similar titles. */
+  pairs: [string, string][];
 }
 
 /** A site or channel where new events are looked for. */

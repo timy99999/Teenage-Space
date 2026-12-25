@@ -10,6 +10,8 @@ import { instagramUrl, mainLink } from '../lib/eventLinks';
 
 export interface EventCardAdminActions {
   onEdit: () => void;
+  /** Absent when the admin may not use the «Проверка» page. */
+  onCheck?: () => void;
   onArchive: () => void;
   onMoveToVoting: () => void;
   onDelete: () => void;
@@ -162,7 +164,7 @@ export function EventCard({ event, onOpen, isVoteMode, favActive, onToggleFav, r
   );
 }
 
-function CardMenu({ isVoteMode, onEdit, onArchive, onMoveToVoting, onDelete }: EventCardAdminActions & { isVoteMode: boolean }) {
+function CardMenu({ isVoteMode, onEdit, onCheck, onArchive, onMoveToVoting, onDelete }: EventCardAdminActions & { isVoteMode: boolean }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -198,6 +200,7 @@ function CardMenu({ isVoteMode, onEdit, onArchive, onMoveToVoting, onDelete }: E
       {open && (
         <div className="ts-card-menu-dropdown">
           <button onClick={pick(onEdit)}>Редактировать</button>
+          {onCheck && <button onClick={pick(onCheck)}>На проверку</button>}
           <button onClick={pick(onArchive)}>Перенести в архив</button>
           {!isVoteMode && <button onClick={pick(onMoveToVoting)}>Перенести в голосование</button>}
           <button className="danger" onClick={pick(onDelete)}>

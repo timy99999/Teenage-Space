@@ -15,6 +15,7 @@ import { ImageUploadField } from '../components/ImageUploadField';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { TrashIcon } from '../components/TrashIcon';
 import { EditEventModal } from '../components/EditEventModal';
+import { ChecksManager } from '../components/ChecksManager';
 import { DraftsManager } from '../components/DraftsManager';
 import { SourcesManager } from '../components/SourcesManager';
 import { UsersManager } from '../components/UsersManager';
@@ -25,6 +26,7 @@ const TABS = [
   { key: 'publish-event', label: 'Опубликовать в Возможности', perm: 'publish_event' },
   { key: 'publish-news', label: 'Опубликовать новость', perm: 'publish_news' },
   { key: 'drafts', label: 'Черновики', perm: 'drafts' },
+  { key: 'checks', label: 'Проверка', perm: 'checks' },
   { key: 'sources', label: 'Источники', perm: 'sources' },
   { key: 'archive', label: 'Архив', perm: 'archive' },
   { key: 'education', label: 'Образование', perm: 'education' },
@@ -108,6 +110,7 @@ export function AdminPage() {
       {allowed && tab === 'publish-event' && <PublishEventTab />}
       {allowed && tab === 'publish-news' && <PublishNewsTab />}
       {allowed && tab === 'drafts' && <DraftsManager />}
+      {allowed && tab === 'checks' && <ChecksManager />}
       {allowed && tab === 'sources' && <SourcesManager />}
       {allowed && tab === 'archive' && <ArchiveTab />}
       {allowed && tab === 'education' && <EducationTab />}

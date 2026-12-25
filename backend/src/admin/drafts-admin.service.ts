@@ -65,7 +65,7 @@ function mapDraft({ id, payload: p, source_url }: DraftRow) {
 }
 
 /** Without these a draft cannot be published. */
-function missingFields(p: Payload): string[] {
+export function missingFields(p: Payload): string[] {
   const missing: string[] = [];
   if (!p.imageUrl) missing.push('фото');
   if (!p.title?.trim()) missing.push('название');
@@ -79,7 +79,7 @@ function missingFields(p: Payload): string[] {
 }
 
 /** Publishing works without these, but the card is less useful. */
-function optionalFields(p: Payload): string[] {
+export function optionalFields(p: Payload): string[] {
   const empty: string[] = [];
   if (!p.eventDate && !p.deadlineDate) empty.push('дата или дедлайн');
   if (!p.address?.trim()) empty.push('место');
