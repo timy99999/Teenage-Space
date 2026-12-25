@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import type { CategoryDef, EventMode, InternshipPlace } from '../types';
+import type { CategoryDef, EventMode, InternshipPay, InternshipPlace } from '../types';
 
 export const CATS: CategoryDef[] = [
   { key: 'volunteering', label: 'Волонтёрство' },
@@ -75,6 +75,12 @@ export const THEME_FILTERS: (CategoryDef & { themes: string[] })[] = [
 export const INTERNSHIP_PLACES: { key: InternshipPlace; label: string }[] = [
   { key: 'bishkek', label: 'В Бишкеке' },
   { key: 'abroad', label: 'За границей' }
+];
+
+/** Same two places as INTERNSHIP_PLACES. */
+export const INTERNSHIP_PAYS: { key: InternshipPay; label: string }[] = [
+  { key: 'paid', label: 'Оплачиваемые' },
+  { key: 'unpaid', label: 'Неоплачиваемые' }
 ];
 
 /** Where an event takes place. Several at once = hybrid. */

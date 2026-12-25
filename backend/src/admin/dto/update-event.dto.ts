@@ -4,7 +4,7 @@ import { IsLooseUrl } from '../../common/url';
 import { ExtraLinkDto } from '../../common/extra-link.dto';
 import { IsEventModes, type EventMode } from '../../common/event-modes';
 import { KnownThemes } from '../../common/interests';
-import { INTERNSHIP_PLACES, type InternshipPlace } from '../../common/mappers';
+import { INTERNSHIP_PAYS, INTERNSHIP_PLACES, type InternshipPay, type InternshipPlace } from '../../common/mappers';
 
 export class UpdateEventDto {
   @IsOptional()
@@ -72,6 +72,10 @@ export class UpdateEventDto {
   @IsOptional()
   @IsIn(INTERNSHIP_PLACES)
   internshipPlace?: InternshipPlace | null;
+
+  @IsOptional()
+  @IsIn(INTERNSHIP_PAYS)
+  internshipPay?: InternshipPay | null;
 
   @IsOptional()
   @IsString()

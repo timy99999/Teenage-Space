@@ -2,7 +2,7 @@ import { useState, type Dispatch, type SetStateAction } from 'react';
 import { Chip } from './Chip';
 import { ImageUploadField } from './ImageUploadField';
 import { useAuth } from '../contexts/AuthContext';
-import { CATS, EVENT_MODES, INTERESTS, INTERNSHIP_PLACES } from '../data/constants';
+import { CATS, EVENT_MODES, INTERESTS, INTERNSHIP_PAYS, INTERNSHIP_PLACES } from '../data/constants';
 import type { EventItem, PostFormValue } from '../types';
 
 const FORMATS = ['Личное', 'Командное'];
@@ -131,6 +131,17 @@ export function PostSiteInfo({ value: form, onChange: setForm, admin = false }: 
                   label={p.label}
                   active={form.internshipPlace === p.key}
                   onClick={() => setForm((v) => ({ ...v, internshipPlace: p.key }))}
+                />
+              ))}
+            </div>
+            <div className="ts-field-label" style={{ marginTop: 14 }}>Оплата стажировки</div>
+            <div className="ts-filter-chips">
+              {INTERNSHIP_PAYS.map((p) => (
+                <Chip
+                  key={p.key}
+                  label={p.label}
+                  active={form.internshipPay === p.key}
+                  onClick={() => setForm((v) => ({ ...v, internshipPay: p.key }))}
                 />
               ))}
             </div>
@@ -443,6 +454,7 @@ export function emptyPostForm(): PostFormValue {
     charity: false,
     level: null,
     internshipPlace: null,
+    internshipPay: null,
     eventDate: '',
     eventDateEnd: '',
     eventTime: '',
@@ -468,6 +480,7 @@ export function postFormPayload(form: PostFormValue) {
     category: form.categories[0] ?? '',
     categories: form.categories,
     internshipPlace: form.categories.includes('internship') ? form.internshipPlace : null,
+    internshipPay: form.categories.includes('internship') ? form.internshipPay : null,
     ageMin: form.ageMin === '' ? 0 : form.ageMin,
     ageMax: form.ageMax === '' ? 0 : form.ageMax,
     charity: form.price === 'paid' ? form.charity : false,
@@ -494,6 +507,7 @@ export function eventToPostForm(event: EventItem): PostFormValue {
     charity: event.charity,
     level: event.level,
     internshipPlace: event.internshipPlace ?? null,
+    internshipPay: event.internshipPay ?? null,
     eventDate: event.eventDate ?? '',
     eventDateEnd: event.eventDateEnd ?? '',
     eventTime: event.eventTime ?? '',

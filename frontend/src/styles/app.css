@@ -1226,7 +1226,7 @@
   background: var(--ts-chip-active);
   color: var(--ts-chip-active-fg);
 }
-/* Internships: a second switch joins the row, so the search gives up its width instead of
+/* Internships: two more switches join the row, so the search gives up its width instead of
    pushing the row onto a second line. "Сбросить всё" keeps its place while there is nothing
    to reset: otherwise the switch would slide away from the cursor on the first click. */
 .ts-reset-all.idle {
@@ -1240,7 +1240,12 @@
     display: block;
     visibility: hidden;
   }
+  .ts-catalog-toolbar.with-place {
+    column-gap: 8px;
+  }
   .ts-catalog-toolbar.with-place button {
+    padding-inline: 8px;
+    font-size: 13px;
     white-space: nowrap;
   }
 }

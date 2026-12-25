@@ -57,6 +57,7 @@ function buildFormFromSubmission(s: AdminSubmission): PostFormValue {
     charity: s.charity,
     level: s.level,
     internshipPlace: s.internshipPlace ?? null,
+    internshipPay: s.internshipPay ?? null,
     eventDate: s.eventDate ?? '',
     eventDateEnd: s.eventDateEnd ?? '',
     eventTime: s.eventTime ?? '',

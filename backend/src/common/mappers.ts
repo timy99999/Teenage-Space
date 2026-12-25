@@ -11,6 +11,10 @@ export interface ExtraLinkRow {
 export const INTERNSHIP_PLACES = ['bishkek', 'abroad'] as const;
 export type InternshipPlace = (typeof INTERNSHIP_PLACES)[number];
 
+/** Internships only: paid or unpaid (a stipend counts as paid). */
+export const INTERNSHIP_PAYS = ['paid', 'unpaid'] as const;
+export type InternshipPay = (typeof INTERNSHIP_PAYS)[number];
+
 export interface EventRow {
   id: string;
   title: string;
@@ -26,6 +30,7 @@ export interface EventRow {
   charity: boolean;
   level: 'local' | 'intl';
   internship_place?: InternshipPlace | null;
+  internship_pay?: InternshipPay | null;
   format: string;
   event_date: string | null;
   event_date_end: string | null;
@@ -70,6 +75,7 @@ export function mapEvent(row: EventRow) {
     charity: row.charity,
     level: row.level,
     internshipPlace: row.internship_place ?? null,
+    internshipPay: row.internship_pay ?? null,
     format: row.format,
     eventDate: row.event_date,
     eventDateEnd: row.event_date_end,
@@ -246,6 +252,7 @@ export interface SubmissionAdminRow extends SubmissionRow {
   charity: boolean;
   level: 'local' | 'intl' | null;
   internship_place?: InternshipPlace | null;
+  internship_pay?: InternshipPay | null;
   event_date: string | null;
   event_date_end: string | null;
   event_time: string | null;
@@ -288,6 +295,7 @@ export function mapSubmissionAdmin(row: SubmissionAdminRow, submitter?: Submitte
     charity: row.charity,
     level: row.level,
     internshipPlace: row.internship_place ?? null,
+    internshipPay: row.internship_pay ?? null,
     eventDate: row.event_date,
     eventDateEnd: row.event_date_end,
     eventTime: row.event_time,

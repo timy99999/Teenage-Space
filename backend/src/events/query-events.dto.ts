@@ -1,6 +1,6 @@
 import { Transform } from 'class-transformer';
 import { IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
-import { INTERNSHIP_PLACES, type InternshipPlace } from '../common/mappers';
+import { INTERNSHIP_PAYS, INTERNSHIP_PLACES, type InternshipPay, type InternshipPlace } from '../common/mappers';
 
 export class QueryEventsDto {
   @IsOptional()
@@ -41,6 +41,10 @@ export class QueryEventsDto {
   @IsOptional()
   @IsIn(INTERNSHIP_PLACES)
   internshipPlace?: InternshipPlace;
+
+  @IsOptional()
+  @IsIn(INTERNSHIP_PAYS)
+  internshipPay?: InternshipPay;
 
   // MaxLength is a size guard only — a malformed but short value (e.g. "abc") is
   // still accepted here and silently ignored by the service's regex, matching the
