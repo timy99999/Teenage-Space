@@ -208,7 +208,11 @@ export function AuthPage() {
 
   async function onGoogle() {
     trackFeature('auth_google_click');
-    await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin } });
+    await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      // Without the prompt Google silently signs in with the account the phone used last.
+      options: { redirectTo: window.location.origin, queryParams: { prompt: 'select_account' } }
+    });
   }
 
   async function onResend() {
