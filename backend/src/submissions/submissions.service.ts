@@ -39,6 +39,7 @@ export class SubmissionsService {
         cost: dto.cost ?? null,
         charity: dto.charity ?? false,
         level: dto.level ?? null,
+        internship_place: dto.internshipPlace ?? null,
         event_date: dto.eventDate ?? null,
         event_date_end: dto.eventDateEnd ?? null,
         event_time: dto.eventTime ?? null,

@@ -7,6 +7,10 @@ export interface ExtraLinkRow {
   url: string;
 }
 
+/** Internships only: in Bishkek or abroad. */
+export const INTERNSHIP_PLACES = ['bishkek', 'abroad'] as const;
+export type InternshipPlace = (typeof INTERNSHIP_PLACES)[number];
+
 export interface EventRow {
   id: string;
   title: string;
@@ -21,6 +25,7 @@ export interface EventRow {
   cost: string | null;
   charity: boolean;
   level: 'local' | 'intl';
+  internship_place?: InternshipPlace | null;
   format: string;
   event_date: string | null;
   event_date_end: string | null;
@@ -64,6 +69,7 @@ export function mapEvent(row: EventRow) {
     cost: row.cost,
     charity: row.charity,
     level: row.level,
+    internshipPlace: row.internship_place ?? null,
     format: row.format,
     eventDate: row.event_date,
     eventDateEnd: row.event_date_end,
@@ -239,6 +245,7 @@ export interface SubmissionAdminRow extends SubmissionRow {
   cost: string | null;
   charity: boolean;
   level: 'local' | 'intl' | null;
+  internship_place?: InternshipPlace | null;
   event_date: string | null;
   event_date_end: string | null;
   event_time: string | null;
@@ -280,6 +287,7 @@ export function mapSubmissionAdmin(row: SubmissionAdminRow, submitter?: Submitte
     cost: row.cost,
     charity: row.charity,
     level: row.level,
+    internshipPlace: row.internship_place ?? null,
     eventDate: row.event_date,
     eventDateEnd: row.event_date_end,
     eventTime: row.event_time,

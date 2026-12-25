@@ -75,6 +75,7 @@ export class EventsService implements OnModuleInit {
     if (query.excludeCategory) q = q.not('categories', 'cs', `{${query.excludeCategory}}`);
     if (query.price) q = q.eq('price', query.price);
     if (query.level) q = q.eq('level', query.level);
+    if (query.internshipPlace) q = q.eq('internship_place', query.internshipPlace);
 
     const categories = query.categories?.split(',').filter(Boolean) ?? [];
     if (categories.length) q = q.overlaps('categories', categories);

@@ -9,6 +9,9 @@ export interface ExtraLink {
   url: string;
 }
 
+/** Internships only. */
+export type InternshipPlace = 'bishkek' | 'abroad';
+
 export interface EventItem {
   id: string;
   title: string;
@@ -26,6 +29,7 @@ export interface EventItem {
   cost: string | null;
   charity: boolean;
   level: Level;
+  internshipPlace: InternshipPlace | null;
   format: Format;
   eventDate: string | null;
   eventDateEnd: string | null;
@@ -218,6 +222,7 @@ export interface AdminSubmission {
   cost: string | null;
   charity: boolean;
   level: Level | null;
+  internshipPlace: InternshipPlace | null;
   eventDate: string | null;
   eventDateEnd: string | null;
   eventTime: string | null;
@@ -486,6 +491,7 @@ export interface PostFormValue {
   cost: string;
   charity: boolean;
   level: Level | null;
+  internshipPlace: InternshipPlace | null;
   eventDate: string;
   eventDateEnd: string;
   eventTime: string;

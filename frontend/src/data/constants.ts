@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import type { CategoryDef, EventMode } from '../types';
+import type { CategoryDef, EventMode, InternshipPlace } from '../types';
 
 export const CATS: CategoryDef[] = [
   { key: 'volunteering', label: 'Волонтёрство' },
@@ -69,6 +69,12 @@ export const THEME_FILTERS: (CategoryDef & { themes: string[] })[] = [
   { key: 'debate', label: 'Дебаты', themes: ['speaking'] },
   { key: 'essay', label: 'Эссе', themes: ['essay'] },
   { key: 'media', label: 'Медиа', themes: ['media'] }
+];
+
+/** Internships only: the catalog filter and the choice in the post form. */
+export const INTERNSHIP_PLACES: { key: InternshipPlace; label: string }[] = [
+  { key: 'bishkek', label: 'В Бишкеке' },
+  { key: 'abroad', label: 'За границей' }
 ];
 
 /** Where an event takes place. Several at once = hybrid. */

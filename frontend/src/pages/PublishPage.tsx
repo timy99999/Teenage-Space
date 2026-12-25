@@ -54,6 +54,7 @@ export function PublishPage() {
         cost: form.price === 'paid' ? form.cost || null : null,
         charity: form.price === 'paid' ? form.charity : false,
         level: form.level,
+        internshipPlace: form.categories.includes('internship') ? form.internshipPlace : null,
         eventDate: form.eventDate || null,
         eventDateEnd: form.eventDateEnd || null,
         eventTime: form.eventTime || null,

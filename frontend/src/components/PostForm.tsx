@@ -2,7 +2,7 @@ import { useState, type Dispatch, type SetStateAction } from 'react';
 import { Chip } from './Chip';
 import { ImageUploadField } from './ImageUploadField';
 import { useAuth } from '../contexts/AuthContext';
-import { CATS, EVENT_MODES, INTERESTS } from '../data/constants';
+import { CATS, EVENT_MODES, INTERESTS, INTERNSHIP_PLACES } from '../data/constants';
 import type { EventItem, PostFormValue } from '../types';
 
 const FORMATS = ['Личное', 'Командное'];
@@ -121,6 +121,21 @@ export function PostSiteInfo({ value: form, onChange: setForm, admin = false }: 
             />
           ))}
         </div>
+        {form.categories.includes('internship') && (
+          <div style={{ marginTop: 14 }}>
+            <div className="ts-field-label">Где стажировка</div>
+            <div className="ts-filter-chips">
+              {INTERNSHIP_PLACES.map((p) => (
+                <Chip
+                  key={p.key}
+                  label={p.label}
+                  active={form.internshipPlace === p.key}
+                  onClick={() => setForm((v) => ({ ...v, internshipPlace: p.key }))}
+                />
+              ))}
+            </div>
+          </div>
+        )}
       </div>
       <div>
         <div className="ts-field-label">Тема</div>
@@ -427,6 +442,7 @@ export function emptyPostForm(): PostFormValue {
     cost: '',
     charity: false,
     level: null,
+    internshipPlace: null,
     eventDate: '',
     eventDateEnd: '',
     eventTime: '',
@@ -451,6 +467,7 @@ export function postFormPayload(form: PostFormValue) {
     ...form,
     category: form.categories[0] ?? '',
     categories: form.categories,
+    internshipPlace: form.categories.includes('internship') ? form.internshipPlace : null,
     ageMin: form.ageMin === '' ? 0 : form.ageMin,
     ageMax: form.ageMax === '' ? 0 : form.ageMax,
     charity: form.price === 'paid' ? form.charity : false,
@@ -476,6 +493,7 @@ export function eventToPostForm(event: EventItem): PostFormValue {
     cost: event.cost ?? '',
     charity: event.charity,
     level: event.level,
+    internshipPlace: event.internshipPlace ?? null,
     eventDate: event.eventDate ?? '',
     eventDateEnd: event.eventDateEnd ?? '',
     eventTime: event.eventTime ?? '',

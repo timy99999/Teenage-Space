@@ -149,6 +149,7 @@ export class AdminService {
     if (dto.cost !== undefined) patch.cost = dto.cost;
     if (dto.charity !== undefined) patch.charity = dto.charity;
     if (dto.level !== undefined) patch.level = dto.level;
+    if (dto.internshipPlace !== undefined) patch.internship_place = dto.internshipPlace;
     if (dto.eventDate !== undefined) patch.event_date = dto.eventDate;
     if (dto.eventDateEnd !== undefined) patch.event_date_end = dto.eventDateEnd;
     if (dto.eventTime !== undefined) patch.event_time = dto.eventTime;
@@ -215,6 +216,7 @@ export class AdminService {
         cost: dto.cost || null,
         charity: dto.charity ?? false,
         level: dto.level,
+        internship_place: dto.internshipPlace ?? null,
         format: dto.format,
         event_date: dto.eventDate || null,
         event_date_end: dto.eventDateEnd || null,
@@ -261,6 +263,7 @@ export class AdminService {
     if (dto.cost !== undefined) patch.cost = dto.cost || null;
     if (dto.charity !== undefined) patch.charity = dto.charity;
     if (dto.level !== undefined) patch.level = dto.level;
+    if (dto.internshipPlace !== undefined) patch.internship_place = dto.internshipPlace;
     if (dto.eventDate !== undefined) patch.event_date = dto.eventDate || null;
     if (dto.eventDateEnd !== undefined) patch.event_date_end = dto.eventDateEnd || null;
     if (dto.eventTime !== undefined) patch.event_time = dto.eventTime || null;

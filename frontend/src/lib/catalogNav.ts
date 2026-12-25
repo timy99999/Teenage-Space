@@ -6,11 +6,13 @@
  * (P0 "память фильтров").
  *
  * Everything is carried except `event` — that's the open-card modal param, and
- * re-applying it on a different category would pop the modal back open.
+ * re-applying it on a different category would pop the modal back open — and
+ * `place`, which only exists for internships.
  */
 export function carryCatalogSearch(search: string): string {
   const params = new URLSearchParams(search);
   params.delete('event');
+  params.delete('place');
   const s = params.toString();
   return s ? `?${s}` : '';
 }

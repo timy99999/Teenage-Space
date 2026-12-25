@@ -4,6 +4,7 @@ import { IsLooseUrl } from '../../common/url';
 import { ExtraLinkDto } from '../../common/extra-link.dto';
 import { IsEventModes, type EventMode } from '../../common/event-modes';
 import { KnownThemes } from '../../common/interests';
+import { INTERNSHIP_PLACES, type InternshipPlace } from '../../common/mappers';
 
 export class UpdateSubmissionDto {
   @IsOptional()
@@ -57,6 +58,10 @@ export class UpdateSubmissionDto {
   @IsOptional()
   @IsIn(['local', 'intl'])
   level?: 'local' | 'intl' | null;
+
+  @IsOptional()
+  @IsIn(INTERNSHIP_PLACES)
+  internshipPlace?: InternshipPlace | null;
 
   @IsOptional()
   @IsString()

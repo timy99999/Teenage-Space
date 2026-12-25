@@ -4,6 +4,7 @@ import { IsLooseUrl } from '../../common/url';
 import { ExtraLinkDto } from '../../common/extra-link.dto';
 import { IsEventModes, type EventMode } from '../../common/event-modes';
 import { KnownThemes } from '../../common/interests';
+import { INTERNSHIP_PLACES, type InternshipPlace } from '../../common/mappers';
 
 export class CreateEventDto {
   @IsLooseUrl()
@@ -59,6 +60,10 @@ export class CreateEventDto {
 
   @IsIn(['local', 'intl'])
   level!: 'local' | 'intl';
+
+  @IsOptional()
+  @IsIn(INTERNSHIP_PLACES)
+  internshipPlace?: InternshipPlace | null;
 
   @IsOptional()
   @IsString()
