@@ -120,6 +120,24 @@ export function ChecksManager() {
     .filter((i) => i.reports.length)
     .sort((a, b) => b.reports[0].createdAt.localeCompare(a.reports[0].createdAt));
 
+  /** «Проверено»: clears everything that keeps this card in the block. */
+  async function review({ event, kinds, comment, brokenLinks, reports }: CheckedEvent, kind: BlockId) {
+    if (kind === 'reports') {
+      for (const r of reports) await api.del(`/admin/checks/reports/${r.id}`);
+      reportsChanged();
+      return;
+    }
+    // Also drops an admin's send to this block, on the server.
+    if (kind === 'missing') return api.post(`/admin/checks/${event.id}/reviewed`);
+    if (kind === 'duplicate') {
+      for (const [a, b] of data!.pairs.filter((p) => p.includes(event.id))) await api.post('/admin/checks/distinct', { a, b });
+    }
+    if (kind === 'links') {
+      for (const l of brokenLinks) await api.post('/admin/checks/links/ignore', { url: l.url });
+    }
+    if (kinds.includes(kind)) await api.put(`/admin/checks/${event.id}`, { kinds: kinds.filter((k) => k !== kind), comment });
+  }
+
   const card = (item: CheckedEvent, kind: BlockId) => {
     const { event, kinds, comment, missing, optional, brokenLinks, reports } = item;
     const sent = kind !== 'reports' && kinds.includes(kind);
@@ -204,23 +222,13 @@ export function ChecksManager() {
             <button className="ts-btn-outline small" disabled={busy} onClick={() => setCheckTarget(event)}>
               На проверку
             </button>
-            {(sent || kind === 'missing') && (
-              <button
-                className="ts-btn-outline small"
-                disabled={busy}
-                onClick={() =>
-                  run(
-                    () =>
-                      kind === 'missing'
-                        ? api.post(`/admin/checks/${event.id}/reviewed`)
-                        : api.put(`/admin/checks/${event.id}`, { kinds: kinds.filter((k) => k !== kind), comment }),
-                    'Отмечено как проверенное'
-                  )
-                }
-              >
-                Проверено
-              </button>
-            )}
+            <button
+              className="ts-btn-outline small"
+              disabled={busy}
+              onClick={() => run(() => review(item, kind), 'Отмечено как проверенное')}
+            >
+              Проверено
+            </button>
             {canEdit && (
               <button className="ts-btn-outline small danger" disabled={busy} onClick={() => setArchiveTarget(event)}>
                 В архив
