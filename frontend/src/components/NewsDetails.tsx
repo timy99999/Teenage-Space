@@ -17,7 +17,7 @@ export function NewsDetails({ item, loggedIn }: NewsDetailsProps) {
   return (
     <div className="ts-modal-grid">
       <div className="ts-modal-img">
-        <EventPhoto src={item.imageUrl} alt={item.title} />
+        <EventPhoto src={item.imageUrl} alt={item.title} sizes="(max-width: 720px) 100vw, 540px" />
       </div>
       <div className="ts-modal-body">
         <div className="ts-modal-cat">Новость</div>

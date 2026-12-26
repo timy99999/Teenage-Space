@@ -19,7 +19,7 @@ export function EventDetails({ event, fav, onToggleFav, loggedIn }: EventDetails
     <div className="ts-modal-grid">
       <div className="ts-modal-media">
         <div className="ts-modal-img">
-          <EventPhoto src={event.imageUrl} alt={event.title} />
+          <EventPhoto src={event.imageUrl} alt={event.title} sizes="(max-width: 720px) 100vw, 540px" />
           {event.organizerName &&
             (event.organizerUrl ? (
               <a

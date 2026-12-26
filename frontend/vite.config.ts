@@ -1,4 +1,4 @@
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import appSeo from './src/data/appSeo.json';
 
@@ -31,8 +31,19 @@ function appPreviewPage(): Plugin {
   };
 }
 
-export default defineConfig({
-  plugins: [react(), appPreviewPage()],
+/** The first screen waits for the API: the connection is opened while the code loads. */
+function preconnectApi(url: string | undefined): Plugin {
+  return {
+    name: 'preconnect-api',
+    transformIndexHtml: () =>
+      url?.startsWith('https://')
+        ? [{ tag: 'link', attrs: { rel: 'preconnect', href: new URL(url).origin, crossorigin: true }, injectTo: 'head-prepend' }]
+        : []
+  };
+}
+
+export default defineConfig(({ mode }) => ({
+  plugins: [react(), preconnectApi(loadEnv(mode, process.cwd()).VITE_API_URL), appPreviewPage()],
   server: {
     port: 5173,
     proxy: {
@@ -42,4 +53,4 @@ export default defineConfig({
       }
     }
   }
-});
+}));
