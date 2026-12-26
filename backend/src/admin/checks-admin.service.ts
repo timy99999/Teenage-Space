@@ -29,14 +29,10 @@ interface Reporter {
 
 const byId = (a: string, b: string): [string, string] => (a < b ? [a, b] : [b, a]);
 
-/** The same rules as for drafts, except that an online event needs no place. */
+/** The same rules as for drafts. */
 function gaps(event: ReturnType<typeof mapEvent>) {
   const fields = { ...event, address: event.place } as Parameters<typeof missingFields>[0];
-  const online = event.modes.length > 0 && !event.modes.includes('offline');
-  return {
-    missing: missingFields(fields),
-    optional: optionalFields(fields).filter((f) => !(online && f === 'место'))
-  };
+  return { missing: missingFields(fields), optional: optionalFields(fields) };
 }
 
 @Injectable()

@@ -84,12 +84,13 @@ export function missingFields(p: Payload): string[] {
 /** Publishing works without these, but the card is less useful. */
 export function optionalFields(p: Payload): string[] {
   const empty: string[] = [];
+  const online = !!p.modes?.length && !p.modes.includes('offline');
   if (p.ageUnknown) empty.push('возраст (сейчас «не указан»)');
   if (p.categories?.includes('internship') && !p.internshipPlace) empty.push('где стажировка: в Бишкеке или за границей');
   if (p.categories?.includes('internship') && !p.internshipPay) empty.push('оплачивается ли стажировка');
   if (p.categories?.includes('volunteering') && !p.volunteerKind) empty.push('волонтёрство: набор в команду или на один ивент');
   if (!p.eventDate && !p.deadlineDate) empty.push('дата или дедлайн');
-  if (!p.address?.trim()) empty.push('место');
+  if (!online && !p.address?.trim()) empty.push('место');
   if (!p.registrationUrl && !p.telegram && !p.instagram) empty.push('ссылка на регистрацию');
   if (!p.organizerName?.trim()) empty.push('организатор');
   return empty;
