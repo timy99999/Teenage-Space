@@ -35,3 +35,12 @@ export class DistinctPairDto {
   @Length(1, 100)
   b!: string;
 }
+
+/** A block of the page: the check kinds, plus the reports from visitors. */
+export const REVIEW_BLOCKS = [...CHECK_KINDS, 'reports'] as const;
+export type ReviewBlock = (typeof REVIEW_BLOCKS)[number];
+
+export class ReviewDto {
+  @IsIn(REVIEW_BLOCKS)
+  block!: ReviewBlock;
+}

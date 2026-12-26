@@ -72,6 +72,7 @@ export function ChecksManager() {
   const [editTarget, setEditTarget] = useState<EventItem | null>(null);
   const [checkTarget, setCheckTarget] = useState<EventItem | null>(null);
   const [archiveTarget, setArchiveTarget] = useState<EventItem | null>(null);
+  const [reviewTarget, setReviewTarget] = useState<{ event: EventItem; block: BlockId } | null>(null);
 
   const reload = useCallback(async () => {
     try {
@@ -119,24 +120,6 @@ export function ChecksManager() {
   const reported = data.items
     .filter((i) => i.reports.length)
     .sort((a, b) => b.reports[0].createdAt.localeCompare(a.reports[0].createdAt));
-
-  /** «Проверено»: clears everything that keeps this card in the block. */
-  async function review({ event, kinds, comment, brokenLinks, reports }: CheckedEvent, kind: BlockId) {
-    if (kind === 'reports') {
-      for (const r of reports) await api.del(`/admin/checks/reports/${r.id}`);
-      reportsChanged();
-      return;
-    }
-    // Also drops an admin's send to this block, on the server.
-    if (kind === 'missing') return api.post(`/admin/checks/${event.id}/reviewed`);
-    if (kind === 'duplicate') {
-      for (const [a, b] of data!.pairs.filter((p) => p.includes(event.id))) await api.post('/admin/checks/distinct', { a, b });
-    }
-    if (kind === 'links') {
-      for (const l of brokenLinks) await api.post('/admin/checks/links/ignore', { url: l.url });
-    }
-    if (kinds.includes(kind)) await api.put(`/admin/checks/${event.id}`, { kinds: kinds.filter((k) => k !== kind), comment });
-  }
 
   const card = (item: CheckedEvent, kind: BlockId) => {
     const { event, kinds, comment, missing, optional, brokenLinks, reports } = item;
@@ -225,7 +208,7 @@ export function ChecksManager() {
             <button
               className="ts-btn-outline small"
               disabled={busy}
-              onClick={() => run(() => review(item, kind), 'Отмечено как проверенное')}
+              onClick={() => setReviewTarget({ event, block: kind })}
             >
               Проверено
             </button>
@@ -271,7 +254,9 @@ export function ChecksManager() {
                 Это разные мероприятия
               </button>
             </div>
-            <div className="ts-card-grid">{[a, b].map((i) => card(i, 'duplicate'))}</div>
+            <div className="ts-card-grid">
+              {[a, b].filter((i) => !i.reviewedWith.includes(i === a ? b.event.id : a.event.id)).map((i) => card(i, 'duplicate'))}
+            </div>
           </div>
         ))}
         {sentDuplicates.length > 0 && <div className="ts-card-grid ts-check-grid">{sentDuplicates.map((i) => card(i, 'duplicate'))}</div>}
@@ -318,6 +303,24 @@ export function ChecksManager() {
 
       {editTarget && <EditEventModal event={editTarget} onClose={() => setEditTarget(null)} onSaved={reload} />}
       {checkTarget && <CheckEventDialog event={checkTarget} onClose={() => setCheckTarget(null)} onSaved={reload} />}
+      {reviewTarget && (
+        <ConfirmDialog
+          title="Отметить проверенным?"
+          message={`«${reviewTarget.event.title}» уйдёт из этого блока.${
+            reviewTarget.block === 'reports' ? ' Сообщения пользователей об этой карточке удалятся.' : ''
+          }`}
+          confirmLabel="Проверено"
+          onConfirm={() => {
+            const { event, block } = reviewTarget;
+            setReviewTarget(null);
+            run(async () => {
+              await api.post(`/admin/checks/${event.id}/reviewed`, { block });
+              if (block === 'reports') reportsChanged();
+            }, 'Отмечено как проверенное');
+          }}
+          onCancel={() => setReviewTarget(null)}
+        />
+      )}
       {archiveTarget && (
         <ConfirmDialog
           title="Перенести в архив?"

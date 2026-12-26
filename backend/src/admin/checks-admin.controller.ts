@@ -7,7 +7,7 @@ import { SupabaseAuthGuard } from '../auth/supabase-auth.guard';
 import { CurrentUser } from '../auth/supabase-user.decorator';
 import { PushService } from '../push/push.service';
 import { ChecksAdminService } from './checks-admin.service';
-import { DistinctPairDto, IgnoreLinkDto, ReportNotifyDto, SaveCheckDto } from './dto/check.dto';
+import { DistinctPairDto, IgnoreLinkDto, ReportNotifyDto, ReviewDto, SaveCheckDto } from './dto/check.dto';
 import { LinkCheckerService } from './link-checker.service';
 
 @Controller('admin/checks')
@@ -72,8 +72,8 @@ export class ChecksAdminController {
 
   @Post(':eventId/reviewed')
   @HttpCode(204)
-  markReviewed(@Param('eventId') eventId: string, @CurrentUser() user: User) {
-    return this.checks.markReviewed(eventId, user.id);
+  markReviewed(@Param('eventId') eventId: string, @Body() { block }: ReviewDto, @CurrentUser() user: User) {
+    return this.checks.markReviewed(eventId, block, user.id);
   }
 
   @Put(':eventId')

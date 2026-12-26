@@ -2,7 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { EventRow, mapEvent } from '../common/mappers';
 import { SupabaseService } from '../supabase/supabase.service';
 import { missingFields, optionalFields } from './drafts-admin.service';
-import { CheckKind, SaveCheckDto } from './dto/check.dto';
+import { CheckKind, ReviewBlock, SaveCheckDto } from './dto/check.dto';
 import { BrokenLink, eventLinks, LinkCheckerService } from './link-checker.service';
 import { findSimilarPairs } from './similar-events';
 
@@ -50,13 +50,14 @@ export class ChecksAdminService {
 
   async overview() {
     const db = this.supabase.client;
-    const [events, checks, distinct, reports, broken, reviewed] = await Promise.all([
+    const [events, checks, distinct, reports, broken, reviewed, marked] = await Promise.all([
       db.from('events').select('*').eq('archived', false).order('created_at', { ascending: false }),
       db.from('event_checks').select('event_id, kinds, comment'),
       db.from('event_distinct_pairs').select('event_a, event_b'),
       db.from('event_reports').select('id, event_id, message, created_at, user_id').order('created_at', { ascending: false }),
       this.links.broken(),
-      db.from('event_reviewed_gaps').select('event_id, fields')
+      db.from('event_reviewed_gaps').select('event_id, fields'),
+      db.from('event_reviewed_marks').select('event_id, block, value')
     ]);
     const error = events.error ?? checks.error ?? distinct.error ?? reports.error;
     if (error) throw error;
@@ -68,6 +69,11 @@ export class ChecksAdminService {
     const seen = new Map(
       ((reviewed.data ?? []) as { event_id: string; fields: string[] }[]).map((r) => [r.event_id, new Set(r.fields)])
     );
+
+    const marks = new Set(
+      ((marked.data ?? []) as { event_id: string; block: string; value: string }[]).map((m) => `${m.event_id} ${m.block} ${m.value}`)
+    );
+    const isMarked = (id: string, block: string, value: string) => marks.has(`${id} ${block} ${value}`);
 
     const published = (events.data as EventRow[]).map(mapEvent);
     const byEvent = new Map((checks.data as CheckRow[]).map((c) => [c.event_id, c]));
@@ -84,7 +90,7 @@ export class ChecksAdminService {
         brokenLinks: event.isPast
           ? []
           : eventLinks(event).flatMap((l): BrokenLink[] => {
-              const problem = broken.get(l.url);
+              const problem = isMarked(event.id, 'links', l.url) ? undefined : broken.get(l.url);
               return problem ? [{ ...l, problem }] : [];
             }),
         kinds: byEvent.get(event.id)?.kinds ?? [],
@@ -92,8 +98,14 @@ export class ChecksAdminService {
         reports: reportRows
           .filter((r) => r.event_id === event.id)
           .map((r) => ({ id: r.id, message: r.message, createdAt: r.created_at, author: authors.get(r.user_id ?? '') ?? null }))
+      })).map((item) => ({
+        ...item,
+        /** Events this card was marked «Проверено» against: it is not shown in those pairs. */
+        reviewedWith: published.map((e) => e.id).filter((id) => isMarked(item.event.id, 'duplicate', id))
       })),
-      pairs: findSimilarPairs(upcoming).filter(([a, b]) => !different.has(byId(a, b).join(' ')))
+      pairs: findSimilarPairs(upcoming).filter(
+        ([a, b]) => !different.has(byId(a, b).join(' ')) && !(isMarked(a, 'duplicate', b) && isMarked(b, 'duplicate', a))
+      )
     };
   }
 
@@ -122,21 +134,47 @@ export class ChecksAdminService {
     if (error) throw error;
   }
 
-  /** Takes a card out of «Не хватает инфы»: remembers its empty fields and drops an admin's send. */
-  async markReviewed(eventId: string, userId: string) {
+  /** «Проверено»: takes this one card out of this block. Other cards are not touched. */
+  async markReviewed(eventId: string, block: ReviewBlock, userId: string) {
     const db = this.supabase.client;
-    const { data, error } = await db.from('events').select('*').eq('id', eventId).maybeSingle();
+    const { data, error } = await db.from('events').select('*').eq('archived', false);
     if (error) throw error;
-    if (!data) throw new NotFoundException('Мероприятие не найдено');
-    const { missing, optional } = gaps(mapEvent(data as EventRow));
-    const saved = await db
-      .from('event_reviewed_gaps')
-      .upsert({ event_id: eventId, fields: [...missing, ...optional], reviewed_at: new Date().toISOString() });
-    if (saved.error) throw saved.error;
+    const published = (data as EventRow[]).map(mapEvent);
+    const event = published.find((e) => e.id === eventId);
+    if (!event) throw new NotFoundException('Мероприятие не найдено');
+
+    if (block === 'reports') {
+      const { error: failed } = await db.from('event_reports').delete().eq('event_id', eventId);
+      if (failed) throw failed;
+      return;
+    }
+    if (block === 'missing') {
+      const { missing, optional } = gaps(event);
+      const { error: failed } = await db
+        .from('event_reviewed_gaps')
+        .upsert({ event_id: eventId, fields: [...missing, ...optional], reviewed_at: new Date().toISOString() });
+      if (failed) throw failed;
+    }
+    let values: string[] = [];
+    if (block === 'duplicate') {
+      values = findSimilarPairs(published.filter((e) => !e.isPast))
+        .filter((pair) => pair.includes(eventId))
+        .map(([a, b]) => (a === eventId ? b : a));
+    }
+    if (block === 'links') {
+      const broken = await this.links.broken();
+      values = eventLinks(event).flatMap((l) => (broken.has(l.url) ? [l.url] : []));
+    }
+    if (values.length) {
+      const { error: failed } = await db
+        .from('event_reviewed_marks')
+        .upsert([...new Set(values)].map((value) => ({ event_id: eventId, block, value })));
+      if (failed) throw failed;
+    }
 
     const { kinds, comment } = await this.get(eventId);
-    if ((kinds as CheckKind[]).includes('missing')) {
-      await this.save(eventId, { kinds: (kinds as CheckKind[]).filter((k) => k !== 'missing'), comment }, userId);
+    if ((kinds as CheckKind[]).includes(block)) {
+      await this.save(eventId, { kinds: (kinds as CheckKind[]).filter((k) => k !== block), comment }, userId);
     }
   }
 
