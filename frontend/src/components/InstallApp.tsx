@@ -8,7 +8,6 @@ import {
   isInstallOfferDue,
   openInChromeUrl,
   promptInstall,
-  snoozeInstallOffer,
   useInstallStatus,
   useInstalled
 } from '../lib/install';
@@ -18,6 +17,16 @@ import { SITE_URL } from './Seo';
 /** The link to spread: a page about the app with the download button. */
 export const APP_URL = `${SITE_URL}/app`;
 const ICON = '/icons/icon-192.png';
+// sessionStorage: folded for this visit only, like the sign-up card above it.
+const FOLDED_KEY = 'ts-install-folded';
+
+function wasFolded(): boolean {
+  try {
+    return sessionStorage.getItem(FOLDED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
 
 /** "Download the app": the system dialog where there is one, instructions elsewhere. */
 export function InstallButton({ from, className, label }: { from: 'каталог' | 'страница' | 'профиль'; className: string; label: string }) {
@@ -57,12 +66,35 @@ export function ShareAppButton({ className }: { className: string }) {
   );
 }
 
-/** Offers the app on phones, right below the invitation to sign up. */
+/** Offers the app on phones, right below the invitation to sign up. The cross folds it into a
+ *  thin line that opens it again. */
 export function MobileInstall() {
   const installed = useInstalled();
-  const [due, setDue] = useState(isInstallOfferDue);
+  const [due] = useState(isInstallOfferDue);
+  const [folded, setFolded] = useState(wasFolded);
+
+  const fold = (next: boolean) => {
+    setFolded(next);
+    try {
+      if (next) sessionStorage.setItem(FOLDED_KEY, '1');
+      else sessionStorage.removeItem(FOLDED_KEY);
+    } catch {
+      // storage blocked
+    }
+  };
 
   if (installed || !due || installPlatform === 'other') return null;
+
+  if (folded) {
+    return (
+      <button className="ts-mobile-signup-folded" aria-expanded={false} onClick={() => fold(false)}>
+        Скачать приложение
+        <svg width="12" height="8" viewBox="0 0 12 8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+          <path d="M1 1.5l5 5 5-5" />
+        </svg>
+      </button>
+    );
+  }
 
   return (
     <aside className="ts-mobile-install" aria-label="Приложение">
@@ -72,14 +104,7 @@ export function MobileInstall() {
         Открывается в одно касание
       </p>
       <InstallButton from="каталог" className="go" label="Скачать" />
-      <button
-        className="fold"
-        aria-label="Скрыть предложение"
-        onClick={() => {
-          snoozeInstallOffer(14);
-          setDue(false);
-        }}
-      >
+      <button className="fold" aria-label="Свернуть предложение" onClick={() => fold(true)}>
         ×
       </button>
     </aside>
