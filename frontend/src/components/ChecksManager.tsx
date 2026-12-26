@@ -204,13 +204,16 @@ export function ChecksManager() {
             <button className="ts-btn-outline small" disabled={busy} onClick={() => setCheckTarget(event)}>
               На проверку
             </button>
-            {sent && (
+            {(sent || kind === 'missing') && (
               <button
                 className="ts-btn-outline small"
                 disabled={busy}
                 onClick={() =>
                   run(
-                    () => api.put(`/admin/checks/${event.id}`, { kinds: kinds.filter((k) => k !== kind), comment }),
+                    () =>
+                      kind === 'missing'
+                        ? api.post(`/admin/checks/${event.id}/reviewed`)
+                        : api.put(`/admin/checks/${event.id}`, { kinds: kinds.filter((k) => k !== kind), comment }),
                     'Отмечено как проверенное'
                   )
                 }

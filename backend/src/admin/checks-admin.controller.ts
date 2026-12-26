@@ -70,6 +70,12 @@ export class ChecksAdminController {
     return this.checks.get(eventId);
   }
 
+  @Post(':eventId/reviewed')
+  @HttpCode(204)
+  markReviewed(@Param('eventId') eventId: string, @CurrentUser() user: User) {
+    return this.checks.markReviewed(eventId, user.id);
+  }
+
   @Put(':eventId')
   @HttpCode(204)
   save(@Param('eventId') eventId: string, @Body() dto: SaveCheckDto, @CurrentUser() user: User) {

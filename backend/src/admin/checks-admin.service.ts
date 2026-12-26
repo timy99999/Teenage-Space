@@ -35,6 +35,12 @@ function gaps(event: ReturnType<typeof mapEvent>) {
   return { missing: missingFields(fields), optional: optionalFields(fields) };
 }
 
+/** Empty again only for what an admin has not marked «Проверено» yet. */
+function unreviewed(found: ReturnType<typeof gaps>, reviewed: Set<string>) {
+  const seen = [...found.missing, ...found.optional].every((f) => reviewed.has(f));
+  return seen ? { missing: [], optional: [] } : found;
+}
+
 @Injectable()
 export class ChecksAdminService {
   constructor(
@@ -44,18 +50,24 @@ export class ChecksAdminService {
 
   async overview() {
     const db = this.supabase.client;
-    const [events, checks, distinct, reports, broken] = await Promise.all([
+    const [events, checks, distinct, reports, broken, reviewed] = await Promise.all([
       db.from('events').select('*').eq('archived', false).order('created_at', { ascending: false }),
       db.from('event_checks').select('event_id, kinds, comment'),
       db.from('event_distinct_pairs').select('event_a, event_b'),
       db.from('event_reports').select('id, event_id, message, created_at, user_id').order('created_at', { ascending: false }),
-      this.links.broken()
+      this.links.broken(),
+      db.from('event_reviewed_gaps').select('event_id, fields')
     ]);
     const error = events.error ?? checks.error ?? distinct.error ?? reports.error;
     if (error) throw error;
 
     const reportRows = reports.data as ReportRow[];
     const authors = await this.reporters(reportRows);
+
+    // Not fatal: without the table the page still works, with nothing counted as reviewed.
+    const seen = new Map(
+      ((reviewed.data ?? []) as { event_id: string; fields: string[] }[]).map((r) => [r.event_id, new Set(r.fields)])
+    );
 
     const published = (events.data as EventRow[]).map(mapEvent);
     const byEvent = new Map((checks.data as CheckRow[]).map((c) => [c.event_id, c]));
@@ -68,7 +80,7 @@ export class ChecksAdminService {
     return {
       items: published.map((event) => ({
         event,
-        ...(event.isPast ? { missing: [], optional: [] } : gaps(event)),
+        ...(event.isPast ? { missing: [], optional: [] } : unreviewed(gaps(event), seen.get(event.id) ?? new Set())),
         brokenLinks: event.isPast
           ? []
           : eventLinks(event).flatMap((l): BrokenLink[] => {
@@ -108,6 +120,24 @@ export class ChecksAdminService {
       : await table.delete().eq('event_id', eventId);
     if (error?.code === '23503') throw new NotFoundException('Мероприятие не найдено');
     if (error) throw error;
+  }
+
+  /** Takes a card out of «Не хватает инфы»: remembers its empty fields and drops an admin's send. */
+  async markReviewed(eventId: string, userId: string) {
+    const db = this.supabase.client;
+    const { data, error } = await db.from('events').select('*').eq('id', eventId).maybeSingle();
+    if (error) throw error;
+    if (!data) throw new NotFoundException('Мероприятие не найдено');
+    const { missing, optional } = gaps(mapEvent(data as EventRow));
+    const saved = await db
+      .from('event_reviewed_gaps')
+      .upsert({ event_id: eventId, fields: [...missing, ...optional], reviewed_at: new Date().toISOString() });
+    if (saved.error) throw saved.error;
+
+    const { kinds, comment } = await this.get(eventId);
+    if ((kinds as CheckKind[]).includes('missing')) {
+      await this.save(eventId, { kinds: (kinds as CheckKind[]).filter((k) => k !== 'missing'), comment }, userId);
+    }
   }
 
   private async reporters(rows: ReportRow[]) {
