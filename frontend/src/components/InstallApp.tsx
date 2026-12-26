@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useUI } from '../contexts/UIContext';
 import { useShare } from '../hooks/useShare';
+import { withCampaign } from '../lib/campaign';
 import {
   closeInstallStatus,
   installPlatform,
@@ -184,7 +185,7 @@ function InstallHelp({ onClose }: { onClose: () => void }) {
 
   const copyLink = async () => {
     try {
-      await navigator.clipboard.writeText(APP_URL);
+      await navigator.clipboard.writeText(withCampaign(APP_URL));
       flash('Ссылка скопирована');
       onClose();
     } catch {

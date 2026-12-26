@@ -69,6 +69,12 @@ export class TrafficCleanupService implements OnModuleInit {
       .lt('last_seen_at', sessionsCutoff);
     if (pruneSessionsError) throw pruneSessionsError;
 
+    const { error: pruneSourcesError } = await this.supabase.client
+      .from('traffic_sources')
+      .delete()
+      .lt('created_at', eventsCutoff);
+    if (pruneSourcesError) throw pruneSourcesError;
+
     const visitsCutoff = new Date(Date.now() - VISITS_RETENTION_DAYS * 24 * 60 * 60 * 1000).toISOString();
     const { error: pruneVisitsError } = await this.supabase.client
       .from('traffic_visits')

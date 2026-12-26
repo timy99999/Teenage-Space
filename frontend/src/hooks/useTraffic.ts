@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import { useAuth } from '../contexts/AuthContext';
 import type {
+  CampaignStats,
   CardViewCount,
   FeatureAdoption,
   FunnelStep,
@@ -129,6 +130,10 @@ export function useSignupFunnel(days: number, enabled: boolean) {
 
 export function useSearchInsights(days: number, enabled: boolean) {
   return useSlowAdminData<SearchInsight[]>(`/admin/traffic/search?days=${days}`, enabled);
+}
+
+export function useCampaigns(days: number, enabled: boolean) {
+  return useSlowAdminData<CampaignStats[]>(`/admin/traffic/campaigns?days=${days}`, enabled);
 }
 
 export function useTopPages(days: number, enabled: boolean) {

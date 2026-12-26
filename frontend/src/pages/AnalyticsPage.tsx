@@ -10,6 +10,7 @@ import {
   useRetention,
   useSearchInsights,
   useSignupFunnel,
+  useCampaigns,
   useTopPages,
   useTopUsers,
   useTrafficSummary,
@@ -539,6 +540,7 @@ function TrafficTab() {
   const { onlineNow } = useTrafficOnline(true);
   const { summary } = useTrafficSummary(14, true);
   const pages = useTopPages(14, true);
+  const campaigns = useCampaigns(90, true);
   const searches = useSearchInsights(14, true);
 
   if (!summary) return <p className="ts-center-note">Загрузка...</p>;
@@ -575,6 +577,34 @@ function TrafficTab() {
             <div className="desc">гостей сегодня</div>
           </div>
         </div>
+      </div>
+
+      <div className="ts-card-panel">
+        <h2>Рекламные ссылки за 90 дней</h2>
+        <div className="desc">
+          Считаются переходы по ссылкам вида teenagespace.com/?utm_source=telegram&utm_campaign=название_канала
+          (для приложения — teenagespace.com/app с теми же метками). Название — латиницей, без пробелов.
+        </div>
+        {campaigns?.length === 0 && <div className="desc">По таким ссылкам ещё никто не переходил.</div>}
+        {(campaigns ?? []).map((c) => (
+          <div key={`${c.source}/${c.campaign}`} style={{ marginTop: 16 }}>
+            <b>{c.campaign ? `${c.campaign} · ${c.source}` : c.source}</b>
+            <div className="ts-admin-stats">
+              {[
+                { value: c.visitors, label: 'перешли по ссылке' },
+                { value: c.newVisitors, label: 'из них впервые' },
+                { value: c.signups, label: 'зарегистрировались' },
+                { value: c.installClicks, label: 'нажали «Скачать»' },
+                { value: c.installs, label: 'установили (iPhone не сообщает)' }
+              ].map(({ value, label }) => (
+                <div className="ts-admin-stat" key={label}>
+                  <div className="ts-admin-stat-value">{value}</div>
+                  <div className="desc">{label}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
       </div>
 
       <div className="ts-card-panel">

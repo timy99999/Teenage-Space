@@ -7,6 +7,7 @@ import { AuthProvider } from './contexts/AuthContext';
 import { CalendarProvider } from './contexts/CalendarContext';
 import { UIProvider } from './contexts/UIContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { captureCampaign } from './lib/campaign';
 import { initExternalAnalytics } from './lib/externalAnalytics';
 import { initInstall } from './lib/install';
 import './styles/theme.css';
@@ -31,6 +32,7 @@ function FatalFallback() {
 
 initExternalAnalytics();
 initInstall();
+captureCampaign();
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {

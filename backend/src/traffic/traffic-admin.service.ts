@@ -103,6 +103,16 @@ interface TopPageRow {
   visitors: number;
 }
 
+interface CampaignRow {
+  source: string;
+  campaign: string;
+  visitors: number;
+  new_visitors: number;
+  signups: number;
+  install_clicks: number;
+  installs: number;
+}
+
 interface SignupFunnelRow {
   feature: string;
   label: string;
@@ -224,6 +234,20 @@ export class TrafficAdminService {
       query: r.query,
       searches: Number(r.searches),
       zeroResults: Number(r.zero_results)
+    }));
+  }
+
+  async getCampaigns(days: number) {
+    const { data, error } = await this.supabase.client.rpc('get_traffic_campaigns', { p_days: days });
+    if (error) throw error;
+    return (data as CampaignRow[]).map((r) => ({
+      source: r.source,
+      campaign: r.campaign,
+      visitors: Number(r.visitors),
+      newVisitors: Number(r.new_visitors),
+      signups: Number(r.signups),
+      installClicks: Number(r.install_clicks),
+      installs: Number(r.installs)
     }));
   }
 

@@ -396,6 +396,16 @@ export interface TopPage {
   visitors: number;
 }
 
+export interface CampaignStats {
+  source: string;
+  campaign: string;
+  visitors: number;
+  newVisitors: number;
+  signups: number;
+  installClicks: number;
+  installs: number;
+}
+
 export interface FunnelStep {
   feature: string;
   label: string;

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { withCampaign } from './campaign';
 import { trackFeature } from './tracking';
 
 /** Chromium-only event, missing from the TS DOM typings. */
@@ -26,7 +27,7 @@ export const isInAppBrowser =
   /Telegram|Instagram|FBAN|FBAV|VKAndroidApp|vkclient|; wv\)/i.test(ua) || 'TelegramWebviewProxy' in window;
 
 /** Android only: leaves the browser built into Telegram, Instagram etc. for Chrome. */
-export const openInChromeUrl = `intent://${window.location.host}/app#Intent;scheme=https;package=com.android.chrome;end`;
+export const openInChromeUrl = `intent://${withCampaign(`https://${window.location.host}/app`).slice('https://'.length)}#Intent;scheme=https;package=com.android.chrome;end`;
 
 const SLOW_AFTER_MS = 60_000;
 /** The browser's event comes a moment after the page. Longer waits would outlive the tap,

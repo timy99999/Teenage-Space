@@ -8,10 +8,10 @@ import { TrackCardViewDto } from './dto/track-card-view.dto';
 import { TrackLinkClickDto } from './dto/track-link-click.dto';
 import { TrackFeatureDto } from './dto/track-feature.dto';
 import { HeartbeatDto } from './dto/heartbeat.dto';
+import { TrackSourceDto } from './dto/track-source.dto';
 
-const TRACK_THROTTLE = { default: { limit: 30, ttl: 60000 } };
-// Feature events get a wider bucket than the others, because the throttler keys
-// by IP: a school or a cafe behind one NAT is thirty teenagers in a single
+const TRACK_THROTTLE = { default: { limit: 120, ttl: 60000 } };
+// The buckets are wide because the throttler keys by IP: a school or a cafe behind one NAT is thirty teenagers in a single
 // bucket, and ingestion swallows errors, so anything dropped here would vanish
 // without a trace.
 const FEATURE_THROTTLE = { default: { limit: 120, ttl: 60000 } };
@@ -56,9 +56,16 @@ export class TrafficController {
     await this.traffic.recordFeature(dto, await this.authToken.resolveOptionalUserId(req));
   }
 
+  @Post('source')
+  @HttpCode(204)
+  @Throttle(TRACK_THROTTLE)
+  async source(@Body() dto: TrackSourceDto) {
+    await this.traffic.recordSource(dto);
+  }
+
   @Post('heartbeat')
   @HttpCode(204)
-  @Throttle({ default: { limit: 6, ttl: 60000 } })
+  @Throttle({ default: { limit: 60, ttl: 60000 } })
   async heartbeat(@Body() dto: HeartbeatDto, @Req() req: Request) {
     await this.traffic.recordHeartbeat(dto, await this.authToken.resolveOptionalUserId(req));
   }

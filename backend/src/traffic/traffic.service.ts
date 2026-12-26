@@ -1,10 +1,11 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
 import { SupabaseService } from '../supabase/supabase.service';
 import { TrackViewDto } from './dto/track-view.dto';
 import { TrackCardViewDto } from './dto/track-card-view.dto';
 import { TrackLinkClickDto } from './dto/track-link-click.dto';
 import { TrackFeatureDto } from './dto/track-feature.dto';
 import { HeartbeatDto } from './dto/heartbeat.dto';
+import { TrackSourceDto } from './dto/track-source.dto';
 
 function describeError(err: unknown): string {
   if (err instanceof Error) return err.message;
@@ -89,6 +90,25 @@ export class TrafficService {
       device_type: dto.deviceType,
       is_logged_in: userId !== null
     });
+  }
+
+  // Unlike the rest of ingestion this one lets a failure through: the browser keeps the
+  // label and sends it again on the next visit.
+  async recordSource(dto: TrackSourceDto) {
+    const { error } = await this.supabase.client.from('traffic_sources').upsert(
+      {
+        session_id: dto.sessionId,
+        source: dto.source,
+        campaign: dto.campaign,
+        landing_path: dto.path,
+        device_type: dto.deviceType
+      },
+      { onConflict: 'session_id', ignoreDuplicates: true }
+    );
+    if (error) {
+      this.logger.warn(`Failed to record traffic source: ${describeError(error)}`);
+      throw new InternalServerErrorException();
+    }
   }
 
   // Goes through an RPC rather than an upsert: the row carries running counters

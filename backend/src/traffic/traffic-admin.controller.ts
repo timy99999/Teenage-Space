@@ -65,6 +65,11 @@ export class TrafficAdminController {
     return this.trafficAdmin.getTopPages(query.days ?? DEFAULT_DAYS);
   }
 
+  @Get('campaigns')
+  getCampaigns(@Query() query: TrafficQueryDto) {
+    return this.trafficAdmin.getCampaigns(query.days ?? 90);
+  }
+
   @Get('digest')
   getDigest(@Query() query: TrafficQueryDto) {
     return this.trafficAdmin.getDigest(query.days ?? 90);
